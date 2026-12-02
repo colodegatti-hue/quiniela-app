@@ -464,6 +464,11 @@ export async function crearLicenciaCortesia(codigo, dias, nota = 'cortesía') {
   );
 }
 
+// ---- Sugerencias -----------------------------------------------------
+export async function guardarSugerencia({ dispositivo, texto, pantalla, version }) {
+  await db().query('insert into sugerencias (dispositivo, texto, pantalla, version) values ($1, $2, $3, $4)', [dispositivo, texto, pantalla, version]);
+}
+
 // ---- Botón de arrepentimiento ---------------------------------------
 export async function crearArrepentimiento({ numero, codigo, contacto, detalle }) {
   await db().query(
@@ -570,7 +575,8 @@ export async function resumenAdmin(hoy) {
             count(*) filter (where plan = 'anual')::int as anuales
        from compras where estado = 'aprobada'`);
   const [avisos] = await q('select count(*)::int as telefonos from suscripciones');
-  return { activos, nuevos, serie, origenes, pro, ventas, avisos, fuentesNuevas, navegadores, volvieron };
+  const sugerencias = await q("select texto, pantalla, version, to_char(creado at time zone 'America/Argentina/Buenos_Aires', 'DD/MM HH24:MI') as cuando from sugerencias order by creado desc limit 50");
+  return { activos, nuevos, serie, origenes, pro, ventas, avisos, fuentesNuevas, navegadores, volvieron, sugerencias };
 }
 
 export async function agenciasConDatos(hoy) {

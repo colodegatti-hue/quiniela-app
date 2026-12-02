@@ -13,7 +13,7 @@ import { buscarCabezasVivi } from './fuentes/vivitusuerte.js';
 import express from 'express';
 import {
   conectar, resultadosDeFecha, demorasRecientes, ultimoNumeroLotba, buscarNumero, guardarSorteo, estadisticas, resumenNumeros,
-  guardarSuscripcion, actualizarSuscripcion, borrarSuscripcion, marcarPremiosVistos, crearArrepentimiento, listarArrepentimientos,
+  guardarSuscripcion, actualizarSuscripcion, borrarSuscripcion, marcarPremiosVistos, crearArrepentimiento, guardarSugerencia, listarArrepentimientos,
   registrarUso, esProDispositivo, alertaNueva, pozosDeFecha,
 } from './db.js';
 import { crearVigilancia } from './vigilancia.js';
@@ -505,6 +505,22 @@ app.post('/api/pro/recuperar', async (req, res) => {
   } catch (e) {
     console.error('[pro] recuperar:', e.message);
     res.status(503).json({ activo: false, error: 'No pudimos consultar Mercado Pago. Probá de nuevo en un rato.' });
+  }
+});
+
+// Sugerencias de los usuarios (botón "Enviar sugerencia")
+app.post('/api/sugerencia', async (req, res) => {
+  if (demasiadosIntentos(req)) return res.status(429).json({ error: 'Demasiados envíos. Probá en unos minutos.' });
+  const { texto, dispositivo, pantalla, version } = req.body || {};
+  const t = String(texto ?? '').trim();
+  if (t.length < 3 || t.length > 1000) return res.status(400).json({ error: 'Escribí tu sugerencia (hasta 1000 letras).' });
+  try {
+    await guardarSugerencia({ texto: t, dispositivo: String(dispositivo ?? '').slice(0, 64) || null, pantalla: String(pantalla ?? '').slice(0, 40) || null, version: String(version ?? '').slice(0, 20) || null });
+    console.log('[sugerencia] nueva');
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('[sugerencia]', e.message);
+    res.status(503).json({ error: 'No se pudo enviar. Probá de nuevo.' });
   }
 });
 

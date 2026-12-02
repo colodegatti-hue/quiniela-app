@@ -190,3 +190,13 @@ create table if not exists premios_avisados (
   creado timestamptz not null default now(),
   primary key (endpoint, fecha, turno)
 );
+
+-- Sugerencias que mandan los usuarios desde la app ("Enviar sugerencia")
+create table if not exists sugerencias (
+  id serial primary key,
+  dispositivo text,
+  texto text not null,
+  pantalla text,
+  version text,
+  creado timestamptz not null default now()
+);

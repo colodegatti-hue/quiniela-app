@@ -1,3 +1,4 @@
+import Sugerencia from '../componentes/Sugerencia.jsx';
 import { useEffect, useState } from 'react';
 import PanelAvisos from '../componentes/PanelAvisos.jsx';
 import { sincronizarJugadas, marcarPremiosVistos } from '../util/avisos.js';
@@ -296,6 +297,8 @@ export default function Jugadas() {
           <TarjetaJugada key={j.id} jugada={j} fecha={fechaDe(j)} resultados={resultados[fechaDe(j)]} alBorrar={(id) => guardar(jugadas.filter((x) => x.id !== id))} />
         ))}
       </div>
+
+      <Sugerencia pantalla="jugadas" />
     </section>
   );
 }
