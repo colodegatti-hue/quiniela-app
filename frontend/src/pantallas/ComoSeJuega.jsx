@@ -1,6 +1,7 @@
 // Contenido editorial: qué es la quiniela, cómo se juega, cuánto paga y cómo se cobra.
 // Los montos de los ejemplos se calculan con las mismas reglas que usa la app.
 import PromoQuini6 from '../componentes/PromoQuini6.jsx';
+import Sugerencia from '../componentes/Sugerencia.jsx';
 import CompartirApp from '../componentes/CompartirApp.jsx';
 import { TABLAS_DE_PAGO, evaluarDirecta, evaluarRedoblona } from '../../../shared/premios.js';
 import { TURNOS } from '../util/datos.js';
@@ -101,6 +102,7 @@ export default function ComoSeJuega() {
         o entrar a <a href="https://www.juegosegurolegal.gob.ar" target="_blank" rel="noreferrer">juegosegurolegal.gob.ar</a>.
       </p>
 
+      <Sugerencia pantalla="como-jugar" />
       <PromoQuini6 />
 
       <p className="nota">

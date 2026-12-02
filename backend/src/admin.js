@@ -288,6 +288,8 @@ const PANEL = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta 
 <div class="caja"><table><thead><tr><th>Llegaron desde</th><th>Teléfonos</th></tr></thead><tbody id="fuentes-nuevas"></tbody></table></div>
 <div class="caja"><table><thead><tr><th>Sistema</th><th>Teléfonos</th></tr></thead><tbody id="navegadores"></tbody></table></div>
 <p class="nota" id="volvieron"></p>
+<h2>Sugerencias de los usuarios</h2>
+<div class="caja"><table><thead><tr><th>Cuándo</th><th>Sugerencia</th><th>Desde</th></tr></thead><tbody id="sugerencias"></tbody></table></div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -318,6 +320,7 @@ async function cargar() {
   document.querySelectorAll('.editar-agencia').forEach(function (b) {
     b.addEventListener('click', function () { editarAgencia(AGENCIAS[b.dataset.codigo]); });
   });
+  $('sugerencias').innerHTML = (d.sugerencias || []).length ? d.sugerencias.map((x) => '<tr><td>' + esc(x.cuando) + '</td><td>' + esc(x.texto) + '</td><td>' + esc([x.pantalla, x.version].filter(Boolean).join(' · ')) + '</td></tr>').join('') : '<tr><td colspan="3" class="nota">Todavía no hay sugerencias.</td></tr>';
   $('fuentes-nuevas').innerHTML = d.fuentesNuevas.length ? d.fuentesNuevas.map((o) => '<tr><td>' + esc(o.referencia) + '</td><td>' + fmt(o.telefonos) + '</td></tr>').join('') : '<tr><td colspan="2" class="nota">Sin visitas nuevas.</td></tr>';
   $('navegadores').innerHTML = d.navegadores.length ? d.navegadores.map((o) => '<tr><td>' + esc(o.sistema) + '</td><td>' + fmt(o.telefonos) + '</td></tr>').join('') : '<tr><td colspan="2" class="nota">Sin visitas nuevas.</td></tr>';
   $('volvieron').textContent = 'Volvieron otro día: ' + fmt(d.volvieron.volvieron) + ' de ' + fmt(d.volvieron.total) + ' teléfonos.';
