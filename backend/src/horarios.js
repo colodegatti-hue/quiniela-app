@@ -12,6 +12,11 @@ export const TURNOS = [
   { id: 'nocturna', nombre: 'Nocturna', hora: '21:00' },
 ];
 
+// La Turista: sorteo nocturno de la Lotería de Córdoba (lunes a sábado, 22:15).
+// Va aparte de TURNOS para no cambiar el ciclo de los 5 turnos de siempre.
+export const TURISTA = { id: 'turista', nombre: 'La Turista', hora: '22:15', quinielas: ['cordoba'] };
+export const TODOS_LOS_TURNOS = [...TURNOS, TURISTA];
+
 // Quinielas con respaldo en quinieleando.com.ar ("slug" = dirección en ese sitio)
 export const QUINIELAS = [
   { id: 'ciudad', nombre: 'Ciudad (Nacional)', slug: 'nacional' },
@@ -68,7 +73,7 @@ export function minutosDelDia(hhmm) {
 
 // Instante exacto (Date) en que sale un turno de una fecha
 export function instanteDelSorteo(fecha, turnoId) {
-  const turno = TURNOS.find((t) => t.id === turnoId);
+  const turno = TODOS_LOS_TURNOS.find((t) => t.id === turnoId);
   if (!turno) throw new Error(`Turno desconocido: ${turnoId}`);
   return new Date(`${fecha}T${turno.hora}:00-03:00`);
 }

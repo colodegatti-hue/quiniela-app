@@ -150,7 +150,7 @@ export async function resultadosDeFecha(fecha) {
     `select s.turno, s.numero, s.fuente, e.quiniela, e.numeros, e.letras
      from sorteos s join extractos e using (fecha, turno)
      where s.fecha = $1
-     order by array_position(array['previa','primera','matutina','vespertina','nocturna'], s.turno), e.quiniela`,
+     order by array_position(array['previa','primera','matutina','vespertina','nocturna','turista'], s.turno), e.quiniela`,
     [fecha],
   );
   const turnos = {};
@@ -166,7 +166,7 @@ export async function resultadosDeFecha(fecha) {
       turnos[x.turno].quinielas[x.quiniela] = { numeros: [x.cabeza, ...Array(19).fill('')], letras: null, parcial: true };
     }
   }
-  const orden = ['previa', 'primera', 'matutina', 'vespertina', 'nocturna'];
+  const orden = ['previa', 'primera', 'matutina', 'vespertina', 'nocturna', 'turista'];
   return { fecha, turnos: Object.values(turnos).sort((a, b) => orden.indexOf(a.turno) - orden.indexOf(b.turno)) };
 }
 
@@ -194,7 +194,7 @@ export async function buscarNumero(numero, desde) {
      where e.fecha >= $2 and right(u.valor, length($1)) = $1
      group by e.fecha, e.turno, e.quiniela, s.numero
      order by e.fecha desc,
-       array_position(array['nocturna','vespertina','matutina','primera','previa'], e.turno),
+       array_position(array['turista','nocturna','vespertina','matutina','primera','previa'], e.turno),
        e.quiniela`,
     [numero, desde],
   );
@@ -242,7 +242,7 @@ export async function resumenNumeros(desde, quinielas) {
             count(*) filter (where pos = 1)::int as cabezas,
             count(*)::int as en20,
             (array_agg(fecha::text || '|' || turno || '|' || quiniela
-               order by fecha desc, array_position(array['nocturna','vespertina','matutina','primera','previa'], turno))
+               order by fecha desc, array_position(array['turista','nocturna','vespertina','matutina','primera','previa'], turno))
                filter (where pos = 1))[1] as ultima
      from u group by n`,
     [desde, quinielas],
@@ -279,7 +279,7 @@ export async function estadisticas(quiniela, desde) {
   const r = await db().query(
     `with s as (
        select fecha, turno,
-              row_number() over (order by fecha, array_position(array['previa','primera','matutina','vespertina','nocturna'], turno)) as orden
+              row_number() over (order by fecha, array_position(array['previa','primera','matutina','vespertina','nocturna','turista'], turno)) as orden
        from extractos where quiniela = $1
      ),
      u as (
@@ -733,7 +733,7 @@ export async function premiosSinVer(desde, hoy) {
     `select p.endpoint, to_char(p.fecha, 'YYYY-MM-DD') as fecha, p.turno, p.titulo, p.cuerpo
      from premios_avisados p
      where p.fecha >= $1 and p.fecha < $2 and not p.visto and not p.resumido
-     order by p.endpoint, p.fecha, array_position(array['previa','primera','matutina','vespertina','nocturna'], p.turno)`,
+     order by p.endpoint, p.fecha, array_position(array['previa','primera','matutina','vespertina','nocturna','turista'], p.turno)`,
     [desde, hoy],
   );
   return r.rows;

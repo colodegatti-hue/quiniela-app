@@ -10,7 +10,7 @@
 import webpush from 'web-push';
 import { evaluarGuardada, UBICACIONES, jugadaAplica } from '../../shared/premios.js';
 import { suenoDe } from '../../shared/suenos.js';
-import { TURNOS, horaArgentina, minutosDelDia, PROVINCIALES } from './horarios.js';
+import { TURNOS, TODOS_LOS_TURNOS, horaArgentina, minutosDelDia, PROVINCIALES } from './horarios.js';
 import * as baseReal from './db.js';
 
 const NOMBRES = {
@@ -20,7 +20,7 @@ const NOMBRES = {
 };
 const ORDEN = Object.keys(NOMBRES);
 const QUINIELAS_POR_DEFECTO = ['ciudad', 'provincia', 'santafe', 'cordoba', 'entrerios'];
-const nombreTurno = (id) => TURNOS.find((t) => t.id === id)?.nombre ?? id;
+const nombreTurno = (id) => TODOS_LOS_TURNOS.find((t) => t.id === id)?.nombre ?? id;
 // Para escribir "en la Previa" (y no "en la La Previa")
 const enLa = (id) => `en la ${nombreTurno(id).replace(/^La /, '')}`;
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { buscarNumero, nombreQuiniela, turnoPorId, quinielasVisibles, TURNOS } from '../util/datos.js';
+import { buscarNumero, nombreQuiniela, turnoPorId, quinielasVisibles, TODOS_LOS_TURNOS } from '../util/datos.js';
 import { fechaCorta, formatoPesos } from '../util/fechas.js';
 import { UBICACIONES } from '../../../shared/premios.js';
 import { calcularPremio } from '../util/herramientas.js';
@@ -8,7 +8,7 @@ const PERIODOS = [7, 15, 30];
 
 const DIAS_INICIALES = 3;
 const FILTROS = [['todas', 'Todas'], ['cabeza', 'Solo a la cabeza'], ['mias', 'Mis quinielas']];
-const ORDEN_TURNO = TURNOS.map((t) => t.id).reverse(); // del último turno del día al primero
+const ORDEN_TURNO = TODOS_LOS_TURNOS.map((t) => t.id).reverse(); // del último turno del día al primero
 
 // fecha -> turno -> aciertos
 function agruparPorFecha(aciertos) {

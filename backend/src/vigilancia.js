@@ -4,7 +4,7 @@
 // a los teléfonos marcados como "de administrador" (desde el panel).
 // Cada falta se avisa una sola vez (queda anotada en la base).
 // =====================================================================
-import { turnosYaSorteados, horaArgentina, instanteDelSorteo, TURNOS } from './horarios.js';
+import { turnosYaSorteados, horaArgentina, instanteDelSorteo, TURNOS, TODOS_LOS_TURNOS } from './horarios.js';
 import { quinielasEsperadas } from './ciclo.js';
 
 export const DEMORA_MIN = 40;            // minutos después del sorteo para considerar que falta
@@ -12,7 +12,7 @@ export const DEMORA_MONTEVIDEO_MIN = 70; // Montevideo suele publicarse más tar
 const HASTA_MIN = 240;                   // después de 4 horas ya no se avisa
 
 const NOMBRES = { ciudad: 'Ciudad', provincia: 'Provincia', santafe: 'Santa Fe', cordoba: 'Córdoba', entrerios: 'Entre Ríos', mendoza: 'Mendoza', montevideo: 'Montevideo' };
-const nombreTurno = (t) => (TURNOS.find((x) => x.id === t)?.nombre ?? t).replace(/^La /, '');
+const nombreTurno = (t) => (TODOS_LOS_TURNOS.find((x) => x.id === t)?.nombre ?? t).replace(/^La /, '');
 
 // Qué quinielas faltan hoy: [{ turno, quinielas, minutos, nada }]
 export function faltantes({ vistas = {}, ahora = new Date(), esperadas = quinielasEsperadas }) {

@@ -3,7 +3,7 @@
 // Usa las reglas de premios compartidas con el servidor (shared/premios.js)
 // =====================================================================
 import { evaluarGuardada, UBICACIONES, jugadaAplica, fechaDeControl, DIAS_SORTEO } from '../../../shared/premios.js';
-import { extractoDe, turnoPorId, TURNOS, QUINIELAS, sortea } from './datos.js';
+import { extractoDe, turnoPorId, TODOS_LOS_TURNOS, QUINIELAS, sortea } from './datos.js';
 import { yaEsLaHora } from './fechas.js';
 
 const CLAVE = 'quiniela.jugadas.v1';
@@ -81,7 +81,7 @@ export function controlarJugada(jugada, resultados, instante = new Date(), fecha
   const monto = jugada.monto || 1; // sin monto: se calcula "por cada $1"
   const filas = [];
   // Siempre en el orden del día y de las quinielas, no en el que se tocaron
-  const turnos = TURNOS.map((t) => t.id).filter((t) => jugada.turnos.includes(t));
+  const turnos = TODOS_LOS_TURNOS.map((t) => t.id).filter((t) => jugada.turnos.includes(t));
   const quinielas = QUINIELAS.map((q) => q.id).filter((q) => jugada.quinielas.includes(q));
   for (const turno of turnos) {
     for (const quiniela of quinielas) {

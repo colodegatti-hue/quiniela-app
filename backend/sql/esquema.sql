@@ -6,7 +6,7 @@
 -- Un sorteo = una fecha + un turno
 create table if not exists sorteos (
   fecha date not null,
-  turno text not null check (turno in ('previa','primera','matutina','vespertina','nocturna')),
+  turno text not null check (turno in ('previa','primera','matutina','vespertina','nocturna','turista')),
   numero integer unique,                 -- n.º oficial de la Lotería (null si vino del respaldo)
   fuente text not null check (fuente in ('lotba','quinieleando','provincia')),
   encontrado_en timestamptz not null default now(),
@@ -200,3 +200,7 @@ create table if not exists sugerencias (
   version text,
   creado timestamptz not null default now()
 );
+
+-- La Turista de Córdoba (22:15): se agregó como sexto turno (dic-2026)
+alter table sorteos drop constraint if exists sorteos_turno_check;
+alter table sorteos add constraint sorteos_turno_check check (turno in ('previa','primera','matutina','vespertina','nocturna','turista'));

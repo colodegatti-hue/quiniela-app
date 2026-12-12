@@ -333,7 +333,7 @@ function limpiarJugadas(jugadas) {
       ...(j.tipo === 'redoblona' && /^\d{2}$/.test(String(j.numero2)) ? { tipo: 'redoblona', numero2: String(j.numero2), ubicacion2: String(j.ubicacion2) } : {}),
       ...(j.fija === true ? { fija: true, dias: Array.isArray(j.dias) ? [...new Set(j.dias.map(Number).filter((d) => d >= 1 && d <= 6))] : [] } : {}),
       numero: String(j.numero), ubicacion: String(j.ubicacion), fecha: j.fecha,
-      quinielas: (j.quinielas || []).map(String).slice(0, 25), turnos: (j.turnos || []).map(String).slice(0, 5),
+      quinielas: (j.quinielas || []).map(String).slice(0, 25), turnos: (j.turnos || []).map(String).slice(0, 6),
       monto: Number(j.monto) > 0 ? Number(j.monto) : null,
     }));
 }
@@ -636,6 +636,3 @@ app.get('/api/prueba-fuentes', exigirClave, async (req, res) => {
 });
 
 app.listen(PUERTO, () => console.log(`Servidor Quiniela escuchando en el puerto ${PUERTO}`));
-
-// TEMPORAL: revisar fuentes de la Turista (se borra después)
-import('./sonda-turista.js').then((m) => setTimeout(() => m.sondaTurista().catch((e) => console.log('[sonda-turista] falló', e.message)), 5000));

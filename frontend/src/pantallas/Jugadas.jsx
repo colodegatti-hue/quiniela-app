@@ -4,7 +4,7 @@ import { tomarNumeroParaJugar } from '../util/suerte.js';
 import { useEffect, useState } from 'react';
 import PanelAvisos from '../componentes/PanelAvisos.jsx';
 import { sincronizarJugadas, marcarPremiosVistos } from '../util/avisos.js';
-import { PRINCIPALES, PROVINCIALES, TURNOS, nombreQuiniela, turnoPorId, obtenerResultados, sortea } from '../util/datos.js';
+import { PRINCIPALES, PROVINCIALES, TURNOS, TURISTA, nombreQuiniela, turnoPorId, obtenerResultados, sortea } from '../util/datos.js';
 import { hoy, sumarDias, fechaCorta, formatoPesos, yaEsLaHora, diaSemana } from '../util/fechas.js';
 import {
   UBICACIONES, cargarJugadas, guardarJugadas, nuevaJugada, validarJugada, controlarJugada, resumenJugada, fechaDeControl, DIAS_SORTEO,
@@ -43,11 +43,14 @@ function Formulario({ alGuardar, alCancelar, numeroInicial }) {
 
   function enviar(e) {
     e.preventDefault();
-    const problema = validarJugada(f);
+    // Sin Córdoba no hay Turista
+    const g = !f.quinielas.includes('cordoba') && f.turnos.includes('turista') ? { ...f, turnos: f.turnos.filter((t) => t !== 'turista') } : f;
+    if (g !== f) setF(g);
+    const problema = validarJugada(g);
     if (problema) return setError(problema);
     // Si cargó el total, se guarda lo que va a cada quiniela y turno
-    const monto = f.montoTotal && f.monto ? String(redondear(Number(f.monto) / combinaciones(f))) : f.monto;
-    alGuardar(nuevaJugada({ ...f, monto }));
+    const monto = g.montoTotal && g.monto ? String(redondear(Number(g.monto) / combinaciones(g))) : g.monto;
+    alGuardar(nuevaJugada({ ...g, monto }));
   }
 
   return (
@@ -121,9 +124,10 @@ function Formulario({ alGuardar, alCancelar, numeroInicial }) {
       <fieldset className="campo">
         <legend>Turnos</legend>
         <div className="opciones">
-          {TURNOS.map((t) => (
+          {/* La Turista aparece solo si eligió Córdoba */}
+          {[...TURNOS, ...(f.quinielas.includes('cordoba') ? [TURISTA] : [])].map((t) => (
             <button key={t.id} type="button" className={`opcion${f.turnos.includes(t.id) ? ' activa' : ''}`} aria-pressed={f.turnos.includes(t.id)} onClick={() => cambiar('turnos', alternar(f.turnos, t.id))}>
-              {t.nombre} <span className="tenue">{t.hora}</span>
+              {t.nombre}{t.id === 'turista' && ' (Córdoba)'} <span className="tenue">{t.hora}</span>
             </button>
           ))}
         </div>

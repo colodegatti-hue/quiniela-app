@@ -4,7 +4,7 @@ import PromoQuini6 from '../componentes/PromoQuini6.jsx';
 import Sugerencia from '../componentes/Sugerencia.jsx';
 import CompartirApp from '../componentes/CompartirApp.jsx';
 import { TABLAS_DE_PAGO, evaluarDirecta, evaluarRedoblona } from '../../../shared/premios.js';
-import { TURNOS } from '../util/datos.js';
+import { TURNOS, TURISTA } from '../util/datos.js';
 import { formatoPesos } from '../util/fechas.js';
 
 const PAGOS = TABLAS_DE_PAGO.LOTBA;
@@ -34,7 +34,7 @@ export default function ComoSeJuega() {
       <p>Hay cinco sorteos por día, de lunes a sábado. Los domingos no se sortea.</p>
       <table className="tabla">
         <thead><tr><th>Turno</th><th>Hora</th></tr></thead>
-        <tbody>{TURNOS.map((t) => <tr key={t.id}><td>{t.nombre}</td><td>{t.hora}</td></tr>)}</tbody>
+        <tbody>{TURNOS.map((t) => <tr key={t.id}><td>{t.nombre}</td><td>{t.hora}</td></tr>)}<tr><td>{TURISTA.nombre} (solo Córdoba)</td><td>{TURISTA.hora}</td></tr></tbody>
       </table>
 
       <h3>Cómo se juega</h3>
