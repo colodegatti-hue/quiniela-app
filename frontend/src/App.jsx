@@ -14,6 +14,7 @@ import { detectarPlay, contarApertura } from './util/plataforma.js';
 import { API } from './util/datos.js';
 import { idDispositivo } from './util/jugadas.js';
 import Sugerencias from './componentes/Sugerencias.jsx';
+import BotonesBarra from './componentes/BotonesBarra.jsx';
 import BotonAvisos from './componentes/BotonAvisos.jsx';
 
 const PANTALLAS = {
@@ -82,6 +83,7 @@ export default function App() {
       <header className="barra">
         <p className="marca" onClick={tocarMarca}>Quiniela <span className="marca-toque">al Toque</span></p>
         <BotonAvisos />
+        <BotonesBarra />
         <a className={`boton-pro${pro ? ' es-pro' : ''}`} href="#/pro">{pro ? 'PRO' : 'Hacete Pro'}</a>
       </header>
       <main>

@@ -786,3 +786,30 @@ h3 { font-family: var(--numeros); font-weight: 600; font-size: 1.3rem; margin: 1
 }
 .sugerencia-calificar { margin: 0.8rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--linea); }
 .sugerencia-calificar a.boton { display: inline-block; text-decoration: none; }
+
+/* Botones redondos de la barra (modo claro/oscuro y compartir) */
+.boton-redondo {
+  flex-shrink: 0; align-self: center;
+  width: 2.3rem; height: 2.3rem; padding: 0;
+  display: inline-grid; place-items: center;
+  border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.boton-redondo:active { background: rgba(255, 255, 255, 0.28); }
+.barra .boton-redondo:first-of-type { margin-left: auto; }
+.barra .boton-avisos ~ .boton-redondo { margin-left: 0; }
+.barra .boton-redondo ~ .boton-pro { margin-left: 0; }
+.barra { gap: 0.45rem; }
+@media (max-width: 430px) {
+  .barra { gap: 0.35rem; padding-left: 0.85rem; padding-right: 0.85rem; }
+  .boton-redondo { width: 2.05rem; height: 2.05rem; }
+  .boton-redondo svg { width: 18px; height: 18px; }
+  .boton-pro { padding: 0.2rem 0.55rem; font-size: 0.8rem; }
+  .marca { font-size: 1.45rem; }
+}
+@media (max-width: 380px) {
+  .marca { font-size: 1.28rem; }
+  .boton-redondo { width: 1.95rem; height: 1.95rem; }
+  .boton-avisos { padding: 0.2rem 0.45rem; }
+}
