@@ -521,3 +521,49 @@ test('Poceada y Quiniela Plus: se buscan después de la Nocturna, cada 3 minutos
   await ciclo.tick(a21(12)); // ya están: recién en una hora
   assert.equal(llamadas, 2);
 });
+
+test('La Turista de Córdoba: se busca después de las 22:15, se guarda una vez y avisa', async () => {
+  const base = baseEnMemoria();
+  const agregados = [];
+  base.agregarExtracto = async (fecha, turno, extracto) => {
+    const k = `${fecha}|${turno}|${extracto.quiniela}`;
+    if (agregados.includes(k)) return 'omitido';
+    agregados.push(k);
+    return 'nuevo';
+  };
+  const { fuentes } = fuentesFalsas({});
+  let pedidos = 0;
+  const NUMEROS = ['2878', '2025', '4322', '9564', '5957', '1937', '8170', '0341', '6499', '8885', '5245', '2117', '2132', '5564', '9387', '7300', '0440', '3647', '3166', '7981'];
+  fuentes.buscarTurista = async () => { pedidos++; return [{ fecha: '2026-12-11', turno: 'turista', numeros: NUMEROS }]; };
+  const avisados = [];
+  const ciclo = crearCiclo({ base, fuentes, sorteoInicial: 53000, alListo: (s, extra) => avisados.push({ turno: s.turno, ...extra }) });
+
+  // Antes de las 22:15 no se busca
+  await ciclo.tick(new Date('2026-12-11T22:10:00-03:00'));
+  assert.equal(pedidos, 0);
+  // A las 22:18 aparece: se guarda y avisa como completa
+  const r = await ciclo.tick(new Date('2026-12-11T22:18:00-03:00'));
+  assert.equal(pedidos, 1);
+  assert.deepEqual(agregados, ['2026-12-11|turista|cordoba']);
+  assert.deepEqual(avisados, [{ turno: 'turista', nuevas: ['cordoba'], completo: true }]);
+  assert.ok(r.guardados.some((g) => g.turno === 'turista'));
+  // Ya está: no se vuelve a pedir
+  await ciclo.tick(new Date('2026-12-11T22:30:00-03:00'));
+  assert.equal(pedidos, 1);
+});
+
+test('La Turista: si todavía no salió, reintenta cada 2 minutos y no los domingos', async () => {
+  const base = baseEnMemoria();
+  base.agregarExtracto = async () => 'nuevo';
+  const { fuentes } = fuentesFalsas({});
+  let pedidos = 0;
+  fuentes.buscarTurista = async () => { pedidos++; return [{ fecha: '2026-12-10', turno: 'turista', numeros: Array(20).fill('1234') }]; }; // la de ayer
+  const ciclo = crearCiclo({ base, fuentes, sorteoInicial: 53000 });
+  await ciclo.tick(new Date('2026-12-11T22:17:00-03:00'));
+  await ciclo.tick(new Date('2026-12-11T22:18:00-03:00')); // muy pronto: no pide
+  await ciclo.tick(new Date('2026-12-11T22:20:00-03:00'));
+  assert.equal(pedidos, 2);
+  const domingo = crearCiclo({ base, fuentes, sorteoInicial: 53000 });
+  await domingo.tick(new Date('2026-12-13T22:20:00-03:00'));
+  assert.equal(pedidos, 2);
+});

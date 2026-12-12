@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import Extracto from '../componentes/Extracto.jsx';
 import TablaDelDia from '../componentes/TablaDelDia.jsx';
-import { PRINCIPALES, TURNOS, obtenerResultados, resultadosGuardados, extractoDe, sortea } from '../util/datos.js';
+import { PRINCIPALES, TURNOS, TODOS_LOS_TURNOS, obtenerResultados, resultadosGuardados, extractoDe, sortea } from '../util/datos.js';
 import ElegirQuinielas, { useQuinielasVisibles } from '../componentes/ElegirQuinielas.jsx';
 import PromoQuini6 from '../componentes/PromoQuini6.jsx';
 import CompartirApp from '../componentes/CompartirApp.jsx';
 import NumeroSuerte from '../componentes/NumeroSuerte.jsx';
+import Turista from '../componentes/Turista.jsx';
 import Pozos from '../componentes/Pozos.jsx';
 import { hoy, sumarDias, diaSemana, fechaLarga, yaEsLaHora, ahoraArgentina, minutosDelDia } from '../util/fechas.js';
 import { cargarJugadas, jugadaAplica } from '../util/jugadas.js';
@@ -130,9 +131,9 @@ export default function Resultados() {
   }, [fecha, datos, cargar]);
 
   const salieron = new Set((datos?.turnos ?? []).map((t) => t.turno));
-  const ultimoQueSalio = [...TURNOS].reverse().find((t) => salieron.has(t.id))?.id;
+  const ultimoQueSalio = [...TODOS_LOS_TURNOS].reverse().find((t) => salieron.has(t.id))?.id;
   const turno = turnoElegido ?? ultimoQueSalio ?? TURNOS[0].id;
-  const infoTurno = TURNOS.find((t) => t.id === turno);
+  const infoTurno = TODOS_LOS_TURNOS.find((t) => t.id === turno);
   const esDomingo = diaSemana(fecha) === 0;
   const esHoy = fecha === hoy();
   const enVivo = turnosEnVivo(fecha, datos);
@@ -218,6 +219,7 @@ export default function Resultados() {
             <>
               {notaSinConexion}
               <TablaDelDia fecha={fecha} datos={datos} enVivo={enVivo} jugadasCabeza={jugadasCabeza} alElegir={elegirTurno} quinielas={visibles} />
+              <Turista fecha={fecha} datos={datos} alElegir={() => elegirTurno('turista', 'cordoba')} />
               <ElegirQuinielas />
               <p className="nota">Tocá un número para ver los 20 de ese turno. Las quinielas van apareciendo a medida que cada lotería las publica.</p>
             </>
@@ -225,7 +227,7 @@ export default function Resultados() {
 
           {vista === 'turno' && (<>
           <nav className="turnos" aria-label="Turnos del día">
-            {TURNOS.map((t) => {
+            {TODOS_LOS_TURNOS.map((t) => {
               const salio = salieron.has(t.id);
               return (
                 <button
@@ -291,7 +293,8 @@ export default function Resultados() {
 
           {datos && salieron.has(turno) && (
             <div className="extractos">
-              {visibles.map((q) => {
+              {/* La Turista es solo de Córdoba: se muestra aunque Córdoba esté oculta */}
+              {(turno === 'turista' ? PRINCIPALES.filter((q) => q.id === 'cordoba') : visibles).map((q) => {
                 const numeros = extractoDe(datos, turno, q.id);
                 if (!numeros) return null;
                 return (

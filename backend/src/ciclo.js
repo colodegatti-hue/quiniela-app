@@ -23,6 +23,7 @@ import { buscarSorteoQuinieleando, buscarPaginaQuinieleando } from './fuentes/qu
 import { buscarProvincia } from './fuentes/provincia.js';
 import { buscarVivi, buscarCabezasVivi } from './fuentes/vivitusuerte.js';
 import { buscarPozos } from './fuentes/pozos.js';
+import { buscarTurista } from './fuentes/lanacion.js';
 
 const MAX_POR_CICLO = 12;      // sorteos oficiales a recuperar por llamada
 const RESPALDO_MIN = 15;       // minutos de espera antes de usar el respaldo
@@ -36,6 +37,7 @@ const COMPLETAR_MIN = 150;     // hasta cuántos minutos después del sorteo se 
 const PRINCIPALES = ['ciudad', 'provincia', 'santafe', 'cordoba', 'entrerios', 'mendoza'];
 // Quinielas que tiene que traer un sorteo para estar completo
 export function quinielasEsperadas(turno, fuente, fecha) {
+  if (turno === 'turista') return ['cordoba']; // la Turista solo es de Córdoba
   // Montevideo solo viene de la Lotería, en Matutina y Nocturna,
   // y no sortea los sábados a la tarde ni en los feriados de Uruguay
   if (fuente !== 'lotba' || (turno !== 'matutina' && turno !== 'nocturna')) return PRINCIPALES;
@@ -59,6 +61,7 @@ export function crearCiclo(opciones = {}) {
     buscarVivi,
     buscarCabezasVivi,
     buscarPozos,
+    buscarTurista,
   };
   const sorteoInicial = opciones.sorteoInicial ?? Number(process.env.SORTEO_INICIAL || 0);
   const alGuardar = opciones.alGuardar ?? (() => {});
@@ -373,6 +376,35 @@ export function crearCiclo(opciones = {}) {
           }
         }
         if (juntas.length) sumarAlDia({ fecha: ar.fecha, turno: t, numero: null, fuente: 'quinieleando', extractos: juntas }, juntas.map((e) => e.quiniela));
+      }
+    }
+
+    // ---- 3g. La Turista de Córdoba (22:15): solo la publica La Nación.
+    // Se busca cada 2 minutos desde que sale hasta la medianoche, hasta tenerla.
+    if (fuentes.buscarTurista && base.agregarExtracto && ar.diaSemana !== 0) {
+      const desde = minutosDesde('turista');
+      const yaEsta = (estado.vistas.turista ?? []).includes('cordoba');
+      if (!yaEsta && desde >= 1 && desde <= 105 && ahora - (estado.ultimaTurista ?? 0) >= 2 * 60000) {
+        estado.ultimaTurista = ahora.getTime();
+        try {
+          const x = (await fuentes.buscarTurista()).find((p) => p.fecha === ar.fecha);
+          if (x) {
+            const extracto = { quiniela: 'cordoba', numeros: x.numeros, letras: null };
+            const res = await base.agregarExtracto(ar.fecha, 'turista', extracto, 'quinieleando');
+            await anotarPublicacion(ar.fecha, 'turista', 'lanacion', ahora, resumen);
+            if (res === 'omitido') {
+              estado.vistas.turista = [...new Set([...(estado.vistas.turista ?? []), 'cordoba'])];
+            } else {
+              estado.sorteosHoy.turista ??= 'quinieleando';
+              resumen.guardados.push({ fecha: ar.fecha, turno: 'turista', fuente: 'lanacion', resultado: res, quiniela: 'cordoba' });
+              const sorteo = { fecha: ar.fecha, turno: 'turista', numero: null, fuente: 'quinieleando', extractos: [extracto] };
+              alGuardar(sorteo, res);
+              sumarAlDia(sorteo, ['cordoba']);
+            }
+          }
+        } catch (e) {
+          resumen.errores.push(`La Nación (turista): ${e.message}`);
+        }
       }
     }
 

@@ -52,6 +52,7 @@ export function guardarVisibles(ids) {
 // ¿Esa quiniela sortea en ese turno? (Montevideo solo en Matutina y Nocturna,
 // la Matutina de lunes a viernes, y nunca en los feriados de Uruguay)
 export function sortea(quiniela, turno, fecha) {
+  if (turno === 'turista') return quiniela === 'cordoba'; // la Turista es solo de Córdoba
   if (quiniela === 'montevideo' && fecha) return sorteaMontevideo(fecha, turno);
   const q = QUINIELAS.find((x) => x.id === quiniela);
   return !q?.soloTurnos || q.soloTurnos.includes(turno);
@@ -65,8 +66,12 @@ export const TURNOS = [
   { id: 'nocturna', nombre: 'Nocturna', hora: '21:00' },
 ];
 
+// La Turista: sorteo nocturno de la Lotería de Córdoba (va aparte de la tabla de 5 turnos)
+export const TURISTA = { id: 'turista', nombre: 'La Turista', hora: '22:15' };
+export const TODOS_LOS_TURNOS = [...TURNOS, TURISTA];
+
 export const nombreQuiniela = (id) => QUINIELAS.find((q) => q.id === id)?.nombre ?? id;
-export const turnoPorId = (id) => TURNOS.find((t) => t.id === id);
+export const turnoPorId = (id) => TODOS_LOS_TURNOS.find((t) => t.id === id);
 
 const CLAVE_MEMORIA = 'quiniela.resultados.';
 

@@ -813,3 +813,18 @@ h3 { font-family: var(--numeros); font-weight: 600; font-size: 1.3rem; margin: 1
   .boton-redondo { width: 1.95rem; height: 1.95rem; }
   .boton-avisos { padding: 0.2rem 0.45rem; }
 }
+
+/* La Turista de Córdoba (recuadro debajo de la tabla) */
+.turista {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.8rem;
+  width: 100%; text-align: left; font: inherit; color: inherit; margin-top: 0.8rem;
+  padding: 0.8rem 1rem;
+}
+button.turista { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.turista:active { background: var(--verde-claro); }
+.tu-titulo { margin: 0; font-weight: 600; }
+.tu-texto .tenue { margin: 0.15rem 0 0; font-size: 0.85rem; }
+.tu-resultado { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.tu-num { font-family: var(--numeros); font-weight: 700; font-size: 1.8rem; line-height: 1; color: var(--rojo); font-variant-numeric: tabular-nums; }
+.tu-num.td-vacia { color: var(--tenue); }
+.tu-sueno { font-size: 0.8rem; color: var(--tenue); margin-top: 0.2rem; white-space: nowrap; }
