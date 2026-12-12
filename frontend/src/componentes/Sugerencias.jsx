@@ -1,21 +1,22 @@
 // Carteles que aparecen arriba de la pantalla:
 // 1) Activar los avisos (apenas abre la app, hasta que los active o diga "Ahora no").
 // 2) Calificar en Google Play (solo Android, desde la 3.ª vez que abre la app).
+//    También se pide en Mis jugadas cuando sale una jugada (CalificarAcierto).
 import { useEffect, useState } from 'react';
 import { soporteAvisos, suscripcionActual, activarAvisos } from '../util/avisos.js';
 import { esAndroid, aperturas, ENLACE_PLAY, PLAY_PUBLICADA, esPlay } from '../util/plataforma.js';
 
 const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const escribir = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+export const escribir = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
 const DIA = 864e5;
 
 // "Ahora no" lo vuelve a ofrecer en unos días; "no" definitivo después de 3 veces
-function posponer(clave, dias) {
+export function posponer(clave, dias) {
   const veces = (Number(leer(`${clave}.veces`)) || 0) + 1;
   escribir(`${clave}.veces`, String(veces));
   escribir(clave, veces >= 3 ? 'nunca' : String(Date.now() + dias * DIA));
 }
-function toca(clave) {
+export function toca(clave) {
   const v = leer(clave);
   if (v === 'nunca' || v === 'hecho') return false;
   return !v || Date.now() > Number(v);

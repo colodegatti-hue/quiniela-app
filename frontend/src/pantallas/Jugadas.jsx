@@ -1,4 +1,6 @@
 import Sugerencia from '../componentes/Sugerencia.jsx';
+import CalificarAcierto from '../componentes/CalificarAcierto.jsx';
+import { tomarNumeroParaJugar } from '../util/suerte.js';
 import { useEffect, useState } from 'react';
 import PanelAvisos from '../componentes/PanelAvisos.jsx';
 import { sincronizarJugadas, marcarPremiosVistos } from '../util/avisos.js';
@@ -33,8 +35,8 @@ function alternar(lista, valor) {
   return lista.includes(valor) ? lista.filter((x) => x !== valor) : [...lista, valor];
 }
 
-function Formulario({ alGuardar, alCancelar }) {
-  const [f, setF] = useState(FORM_INICIAL);
+function Formulario({ alGuardar, alCancelar, numeroInicial }) {
+  const [f, setF] = useState(() => ({ ...FORM_INICIAL(), numero: numeroInicial ?? '' }));
   const [error, setError] = useState(null);
   const [masProvincias, setMasProvincias] = useState(false);
   const cambiar = (campo, valor) => setF((x) => ({ ...x, [campo]: valor }));
@@ -235,7 +237,9 @@ function TarjetaJugada({ jugada, fecha, resultados, alBorrar }) {
 
 export default function Jugadas() {
   const [jugadas, setJugadas] = useState(cargarJugadas);
-  const [creando, setCreando] = useState(false);
+  // Si vino desde "Cargarlo como jugada" (número de la suerte), abre el formulario con ese número
+  const [numeroInicial] = useState(tomarNumeroParaJugar);
+  const [creando, setCreando] = useState(() => Boolean(numeroInicial));
   const [resultados, setResultados] = useState({}); // fecha -> resultados
   const [aviso, setAviso] = useState(null);
 
@@ -265,6 +269,12 @@ export default function Jugadas() {
     sincronizarJugadas(lista); // para que el servidor avise si salen
   }
 
+  // ¿Salió alguna jugada? Es el mejor momento para pedir la calificación
+  const hayAcierto = jugadas.some((j) => {
+    const r = resultados[fechaDe(j)];
+    return r && resumenJugada(controlarJugada(j, r, undefined, fechaDe(j)), j).ganadas > 0;
+  });
+
   const ordenadas = [...jugadas].sort((a, b) => (fechaDe(b) + b.creada).localeCompare(fechaDe(a) + a.creada));
 
   return (
@@ -278,6 +288,7 @@ export default function Jugadas() {
         <Formulario
           alGuardar={(j) => { guardar([j, ...jugadas]); setCreando(false); window.dispatchEvent(new Event('quiniela-jugada-guardada')); }}
           alCancelar={() => setCreando(false)}
+          numeroInicial={numeroInicial}
         />
       )}
 
@@ -291,6 +302,8 @@ export default function Jugadas() {
           <p className="tenue">Tus jugadas quedan guardadas en este teléfono.</p>
         </div>
       )}
+
+      {!creando && hayAcierto && <CalificarAcierto />}
 
       <div className="lista-jugadas">
         {ordenadas.map((j) => (

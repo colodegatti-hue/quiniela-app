@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import Extracto from '../componentes/Extracto.jsx';
 import TablaDelDia from '../componentes/TablaDelDia.jsx';
-import { PRINCIPALES, TURNOS, obtenerResultados, extractoDe, sortea } from '../util/datos.js';
+import { PRINCIPALES, TURNOS, obtenerResultados, resultadosGuardados, extractoDe, sortea } from '../util/datos.js';
 import ElegirQuinielas, { useQuinielasVisibles } from '../componentes/ElegirQuinielas.jsx';
 import PromoQuini6 from '../componentes/PromoQuini6.jsx';
 import CompartirApp from '../componentes/CompartirApp.jsx';
+import NumeroSuerte from '../componentes/NumeroSuerte.jsx';
 import Pozos from '../componentes/Pozos.jsx';
 import { hoy, sumarDias, diaSemana, fechaLarga, yaEsLaHora, ahoraArgentina, minutosDelDia } from '../util/fechas.js';
 import { cargarJugadas, jugadaAplica } from '../util/jugadas.js';
@@ -93,6 +94,9 @@ export default function Resultados() {
   const cargar = useCallback(async (f) => {
     setCargando(true);
     setError(null);
+    // Mientras busca, muestra lo que ya tenía guardado el teléfono
+    const guardado = resultadosGuardados(f);
+    setDatos((d) => (d && d.fecha === f && !d.sinConexion ? d : guardado));
     try {
       setDatos(await obtenerResultados(f));
     } catch {
@@ -106,6 +110,13 @@ export default function Resultados() {
   useEffect(() => {
     setTurnoElegido(null);
     cargar(fecha);
+  }, [fecha, cargar]);
+
+  // Cuando vuelve la señal, trae lo nuevo solo
+  useEffect(() => {
+    const alVolver = () => cargar(fecha);
+    window.addEventListener('online', alVolver);
+    return () => window.removeEventListener('online', alVolver);
   }, [fecha, cargar]);
 
   // Hoy: mientras haya un turno en vivo (falta alguna quiniela), se actualiza solo cada 30 segundos
@@ -142,6 +153,11 @@ export default function Resultados() {
     const fin = setTimeout(() => setFoco(null), 2500);
     return () => { clearTimeout(id); clearTimeout(fin); };
   }, [foco, vista, turno]);
+
+  const horaGuardado = datos?.guardado ? ` a las ${new Date(datos.guardado).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })}` : '';
+  const notaSinConexion = datos?.sinConexion && !cargando
+    ? <p className="nota">Sin conexión: te mostramos lo que guardó tu teléfono{horaGuardado}. Se actualiza solo cuando vuelva la señal.</p>
+    : null;
 
   return (
     <section className="pantalla">
@@ -186,6 +202,7 @@ export default function Resultados() {
 
           {vista === 'dia' && datos && !error && (
             <>
+              {notaSinConexion}
               <TablaDelDia fecha={fecha} datos={datos} enVivo={enVivo} jugadasCabeza={jugadasCabeza} alElegir={elegirTurno} quinielas={visibles} />
               <ElegirQuinielas />
               <p className="nota">Tocá un número para ver los 20 de ese turno. Las quinielas van apareciendo a medida que cada lotería las publica.</p>
@@ -232,7 +249,7 @@ export default function Resultados() {
             </div>
           )}
 
-          {datos?.sinConexion && <p className="nota">Sin conexión: te mostramos lo último que guardó tu teléfono.</p>}
+          {notaSinConexion}
 
           {error && (
             <div className="aviso">
@@ -299,6 +316,7 @@ export default function Resultados() {
         </>
       )}
       {mensaje && <p className="mensaje" role="status">{mensaje}</p>}
+      <NumeroSuerte />
       <CompartirApp />
       <PromoQuini6 />
     </section>
