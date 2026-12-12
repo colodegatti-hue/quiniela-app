@@ -3,7 +3,17 @@
 import { useState } from 'react';
 import { API } from '../util/datos.js';
 import { idDispositivo } from '../util/jugadas.js';
-import { esPlay } from '../util/plataforma.js';
+import { esPlay, esAndroid, PLAY_PUBLICADA, ENLACE_PLAY } from '../util/plataforma.js';
+
+// Calificar en Google Play (solo Android, cuando la app está en Play)
+function Calificar() {
+  if (!esAndroid() || !(PLAY_PUBLICADA || esPlay())) return null;
+  return (
+    <p className="sugerencia-calificar">
+      <a className="boton secundario" href={ENLACE_PLAY} target="_blank" rel="noopener" onClick={() => { try { localStorage.setItem('quiniela.cartel.calificar', 'hecho'); } catch { /* */ } }}>⭐ Calificanos en Google Play</a>
+    </p>
+  );
+}
 
 export default function Sugerencia({ pantalla }) {
   const [abierto, setAbierto] = useState(false);
@@ -30,7 +40,7 @@ export default function Sugerencia({ pantalla }) {
   }
 
   if (estado.ok) {
-    return <aside className="bloque sugerencia"><p><b>¡Gracias! 🙌</b> Recibimos tu sugerencia y la vamos a tener en cuenta.</p></aside>;
+    return <aside className="bloque sugerencia"><p><b>¡Gracias! 🙌</b> Recibimos tu sugerencia y la vamos a tener en cuenta.</p><Calificar /></aside>;
   }
 
   return (
@@ -48,6 +58,7 @@ export default function Sugerencia({ pantalla }) {
           <button type="submit" className="boton" disabled={estado.enviando || texto.trim().length < 3}>{estado.enviando ? 'Enviando…' : 'Enviar'}</button>
         </form>
       )}
+      <Calificar />
     </aside>
   );
 }

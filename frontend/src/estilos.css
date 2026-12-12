@@ -773,3 +773,16 @@ h3 { font-family: var(--numeros); font-weight: 600; font-size: 1.3rem; margin: 1
 .cartel-acierto { border-color: var(--exito); margin-bottom: 0.8rem; }
 .cartel-botones a.boton { color: #fff; }
 @media (prefers-color-scheme: dark) { .cartel-botones a.boton { color: #0b1a13; } }
+
+/* Botón flotante para volver desde los 20 números */
+.volver-flotante {
+  position: fixed;
+  left: 50%;
+  bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 15;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+.sugerencia-calificar { margin: 0.8rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--linea); }
+.sugerencia-calificar a.boton { display: inline-block; text-decoration: none; }

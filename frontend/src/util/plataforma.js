@@ -43,3 +43,10 @@ export function contarApertura(sesion = typeof sessionStorage !== 'undefined' ? 
 }
 
 export const aperturas = () => Number(leer(CLAVE_APERTURAS)) || 0;
+
+// Calificar: aparece en la apertura 5, 10, 15… (cuenta desde la última vez que se mostró).
+// Si ya tocó "Calificar" (estado 'hecho') no aparece nunca más.
+export function tocaCalificar(aperturasHechas, estado, ultima) {
+  if (estado === 'hecho') return false;
+  return aperturasHechas - (Number(ultima) || 0) >= 5;
+}
