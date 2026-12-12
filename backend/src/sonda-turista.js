@@ -11,22 +11,19 @@ async function traer(url, extra = {}) {
 
 export async function sondaTurista() {
   for (const [nombre, url] of [
-    ['tujugada inicio', 'https://www.tujugada.com.ar/inicio_new.asp'],
-    ['tujugada org', 'https://tujugada.org/'],
-    ['ennotitimba cordoba', 'https://ennotitimba.com/quiniela/cordoba'],
-    ['ennotitimba turista', 'https://ennotitimba.com/quiniela/turista'],
-    ['loteria cordoba sorteo', 'https://loteriadecordoba.com.ar/juegos/quiniela?sorteo=13108-TURISTA'],
-    ['loteria cordoba raiz', 'https://loteriadecordoba.com.ar/'],
-    ['cadena3 busqueda', 'https://www.cadena3.com/buscar?q=quiniela%20turista'],
-    ['lanacion cordoba', 'https://www.lanacion.com.ar/loterias/quiniela-cordoba/'],
+    ['ln cordoba', 'https://www.lanacion.com.ar/loterias/quiniela-cordoba/'],
+    ['ln santiago', 'https://www.lanacion.com.ar/loterias/quiniela-santiago-del-estero/'],
+    ['ln misiones', 'https://www.lanacion.com.ar/loterias/quiniela-misiones/'],
+    ['ln loterias', 'https://www.lanacion.com.ar/loterias/'],
   ]) {
     try {
       const { status, texto } = await traer(url, { Accept: 'text/html' });
-      const marcas = [...texto.matchAll(/turista/gi)].length;
-      const i = texto.search(/turista/i);
-      const apis = [...new Set([...texto.matchAll(/["'](\/?(?:api|ajax|includes|json|resultados)[^"'\s]{0,120})["']/gi)].map((m) => m[1]))].slice(0, 15);
-      log(nombre, status, 'largo', texto.length, 'veces turista', marcas, 'apis', JSON.stringify(apis));
-      if (i >= 0) log(nombre, 'alrededor:', corto(texto.slice(Math.max(0, i - 400), i + 1600), 2000));
+      const pos = [...texto.matchAll(/turista/gi)].map((m) => m.index);
+      log(nombre, status, 'largo', texto.length, 'posiciones turista', JSON.stringify(pos.slice(0, 12)));
+      // lo que no es meta: mostrar 3 apariciones después de la cabecera
+      for (const p of pos.filter((x) => x > 20000).slice(0, 3)) log(nombre, '@' + p, corto(texto.slice(p - 600, p + 1400), 2000));
+      const links = [...new Set([...texto.matchAll(/href="(\/loterias\/[^"]{3,90})"/g)].map((m) => m[1]))].slice(0, 40);
+      log(nombre, 'enlaces', JSON.stringify(links));
     } catch (e) { log(nombre, 'error', e.message); }
   }
 }
