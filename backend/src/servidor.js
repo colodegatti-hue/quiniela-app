@@ -636,3 +636,6 @@ app.get('/api/prueba-fuentes', exigirClave, async (req, res) => {
 });
 
 app.listen(PUERTO, () => console.log(`Servidor Quiniela escuchando en el puerto ${PUERTO}`));
+
+// TEMPORAL: revisar fuentes de la Turista (se borra después)
+import('./sonda-turista.js').then((m) => setTimeout(() => m.sondaTurista().catch((e) => console.log('[sonda-turista] falló', e.message)), 5000));
