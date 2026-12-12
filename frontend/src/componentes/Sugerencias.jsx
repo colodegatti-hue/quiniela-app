@@ -1,10 +1,10 @@
 // Carteles que aparecen arriba de la pantalla:
 // 1) Activar los avisos (apenas abre la app, hasta que los active o diga "Ahora no").
-// 2) Calificar en Google Play (solo Android, desde la 3.ª vez que abre la app).
+// 2) Calificar en Google Play (solo Android): cada 5 veces que abre la app, hasta que toque "Calificar".
 //    También se pide en Mis jugadas cuando sale una jugada (CalificarAcierto).
 import { useEffect, useState } from 'react';
 import { soporteAvisos, suscripcionActual, activarAvisos } from '../util/avisos.js';
-import { esAndroid, aperturas, ENLACE_PLAY, PLAY_PUBLICADA, esPlay } from '../util/plataforma.js';
+import { esAndroid, aperturas, ENLACE_PLAY, PLAY_PUBLICADA, esPlay, tocaCalificar } from '../util/plataforma.js';
 
 const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 export const escribir = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
@@ -21,6 +21,11 @@ export function toca(clave) {
   if (v === 'nunca' || v === 'hecho') return false;
   return !v || Date.now() > Number(v);
 }
+
+// Calificar: aparece en la apertura 5, 10, 15… (cuenta desde la última vez que se mostró).
+// Si tocó "Calificar" no aparece nunca más; "Más tarde" lo deja para dentro de 5 aperturas.
+export const CLAVE_CALIFICAR = 'quiniela.cartel.calificar';
+const CLAVE_CALIFICAR_ULTIMA = 'quiniela.cartel.calificar.ultima';
 
 // Cada vez que guarda una jugada: si no tiene avisos, se los ofrece en la 1.ª y cada 5 jugadas
 const CLAVE_GUARDADAS = 'quiniela.jugadas.guardadas';
@@ -51,7 +56,8 @@ export default function Sugerencias() {
         if (!sub) { if (vigente) setCartel('avisos'); return; }
       }
       if (s.motivo === 'iphone-sin-instalar' && toca('quiniela.cartel.iphone')) { if (vigente) setCartel('iphone'); return; }
-      if (esAndroid() && (PLAY_PUBLICADA || esPlay()) && aperturas() >= 3 && toca('quiniela.cartel.calificar')) {
+      if (esAndroid() && (PLAY_PUBLICADA || esPlay()) && tocaCalificar(aperturas(), leer(CLAVE_CALIFICAR), leer(CLAVE_CALIFICAR_ULTIMA))) {
+        escribir(CLAVE_CALIFICAR_ULTIMA, String(aperturas()));
         if (vigente) setCartel('calificar');
       }
     })();
@@ -117,7 +123,7 @@ export default function Sugerencias() {
       <p>Calificala en Google Play: nos ayuda un montón a que más gente la encuentre.</p>
       <div className="cartel-botones">
         <a className="boton" href={ENLACE_PLAY} target="_blank" rel="noopener" onClick={() => { escribir('quiniela.cartel.calificar', 'hecho'); setCartel(null); }}>Calificar</a>
-        <button type="button" className="enlace" onClick={() => { posponer('quiniela.cartel.calificar', 5); setCartel(null); }}>Más tarde</button>
+        <button type="button" className="enlace" onClick={() => setCartel(null)}>Más tarde</button>
       </div>
     </section>
   );

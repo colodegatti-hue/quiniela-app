@@ -139,10 +139,24 @@ export default function Resultados() {
   const jugadasCabeza = (t, q, n) => ubicacionesJugadas(jugadas, fecha, t, q, [n, ...Array(19).fill('')]).has(1);
   // Al tocar un número de la tabla: abre ese turno y lleva a esa quiniela
   const [foco, setFoco] = useState(null);
+  const [desdeTabla, setDesdeTabla] = useState(false);
   function elegirTurno(t, q = null) {
     setTurnoElegido(t);
     setFoco(q);
-    cambiarVista('turno');
+    setDesdeTabla(true);
+    setVista('turno'); // sin guardarla: la próxima vez la app vuelve a abrir en "Todo el día"
+  }
+  // Botón flotante para volver sin tener que subir la pantalla
+  const [bajo, setBajo] = useState(false);
+  useEffect(() => {
+    const alMover = () => setBajo(window.scrollY > 350);
+    alMover();
+    window.addEventListener('scroll', alMover, { passive: true });
+    return () => window.removeEventListener('scroll', alMover);
+  }, []);
+  function volver() {
+    if (desdeTabla) { setVista('dia'); setDesdeTabla(false); setFoco(null); }
+    window.scrollTo({ top: 0, behavior: desdeTabla ? 'auto' : 'smooth' });
   }
   useEffect(() => {
     if (!foco || vista !== 'turno') return undefined;
@@ -191,8 +205,8 @@ export default function Resultados() {
         <>
           <div className="filtros-fila vista-resultados">
             <div className="segmentado" role="group" aria-label="Cómo ver los resultados">
-              <button type="button" aria-pressed={vista === 'dia'} onClick={() => cambiarVista('dia')}>Todo el día</button>
-              <button type="button" aria-pressed={vista === 'turno'} onClick={() => cambiarVista('turno')}>Por turno</button>
+              <button type="button" aria-pressed={vista === 'dia'} onClick={() => { cambiarVista('dia'); setDesdeTabla(false); }}>Todo el día</button>
+              <button type="button" aria-pressed={vista === 'turno'} onClick={() => { cambiarVista('turno'); setDesdeTabla(false); }}>Por turno</button>
               <button type="button" aria-pressed={vista === 'pozos'} onClick={() => cambiarVista('pozos')}>Poceada y Plus</button>
             </div>
             {enVivo.size > 0 && <span className="vivo">EN VIVO</span>}
@@ -314,6 +328,11 @@ export default function Resultados() {
           )}
           {vista === 'dia' && !error && cargando && !datos && <p className="nota">Buscando los resultados…</p>}
         </>
+      )}
+      {vista === 'turno' && (desdeTabla || bajo) && (
+        <button type="button" className="boton volver-flotante" onClick={volver}>
+          {desdeTabla ? '← Volver a todos los resultados' : '↑ Volver arriba'}
+        </button>
       )}
       {mensaje && <p className="mensaje" role="status">{mensaje}</p>}
       <NumeroSuerte />

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const almacen = new Map();
 globalThis.localStorage = { getItem: (k) => (almacen.has(k) ? almacen.get(k) : null), setItem: (k, v) => almacen.set(k, String(v)) };
-const { detectarPlay, esPlay, esAndroid, contarApertura } = await import('../src/util/plataforma.js');
+const { detectarPlay, esPlay, esAndroid, contarApertura, tocaCalificar } = await import('../src/util/plataforma.js');
 
 test('Detecta la app de Google Play por ?src=play o por el referrer, y limpia la dirección', () => {
   almacen.clear();
@@ -30,4 +30,13 @@ test('Cuenta una apertura por sesión', () => {
   assert.equal(contarApertura(sesion), 1); // misma sesión
   const otra = (() => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; })();
   assert.equal(contarApertura(otra), 2);
+});
+
+test('Calificar: cada 5 aperturas hasta que califique', () => {
+  assert.equal(tocaCalificar(4, null, null), false);
+  assert.equal(tocaCalificar(5, null, null), true);
+  assert.equal(tocaCalificar(9, null, '5'), false);
+  assert.equal(tocaCalificar(10, null, '5'), true);
+  assert.equal(tocaCalificar(10, 'nunca', '5'), true); // el "no" viejo ya no frena
+  assert.equal(tocaCalificar(50, 'hecho', '5'), false);
 });
