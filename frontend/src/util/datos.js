@@ -78,6 +78,12 @@ function leerMemoria(fecha) {
   }
 }
 
+// Lo último que se guardó de ese día (para mostrarlo al instante mientras se busca lo nuevo)
+export function resultadosGuardados(fecha) {
+  const g = leerMemoria(fecha);
+  return g ? { ...g, sinConexion: true } : null;
+}
+
 // Borra los resultados guardados de hace más de 14 días (para no llenar el teléfono)
 export function podarMemoria(fechaActual, almacen = localStorage) {
   const limite = new Date(`${fechaActual}T12:00:00Z`);
@@ -95,7 +101,7 @@ export function podarMemoria(fechaActual, almacen = localStorage) {
 function guardarMemoria(fecha, datos) {
   try {
     podarMemoria(new Date().toISOString().slice(0, 10));
-    localStorage.setItem(CLAVE_MEMORIA + fecha, JSON.stringify(datos));
+    localStorage.setItem(CLAVE_MEMORIA + fecha, JSON.stringify({ ...datos, guardado: Date.now() }));
   } catch {
     /* sin espacio o modo privado: no pasa nada */
   }
@@ -104,14 +110,17 @@ function guardarMemoria(fecha, datos) {
 // Resultados de un día: { fecha, turnos: [{ turno, numero, fuente, quinielas: { ciudad: { numeros, letras } } }] }
 // Si no hay conexión, devuelve lo último que se vio de ese día (con sinConexion: true).
 export async function obtenerResultados(fecha) {
+  const guardado = leerMemoria(fecha);
+  // Sin señal: directo a lo guardado, sin esperar
+  if (guardado && typeof navigator !== 'undefined' && navigator.onLine === false) return { ...guardado, sinConexion: true };
   try {
-    const r = await fetch(`${API}/api/resultados?fecha=${fecha}`, { signal: AbortSignal.timeout(60000) });
+    // Si ya hay algo guardado, con señal débil no espera un minuto
+    const r = await fetch(`${API}/api/resultados?fecha=${fecha}`, { signal: AbortSignal.timeout(guardado ? 12000 : 60000) });
     if (!r.ok) throw new Error(`El servidor respondió ${r.status}`);
     const datos = await r.json();
     guardarMemoria(fecha, datos);
     return datos;
   } catch (e) {
-    const guardado = leerMemoria(fecha);
     if (guardado) return { ...guardado, sinConexion: true };
     throw e;
   }

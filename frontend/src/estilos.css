@@ -753,3 +753,23 @@ h3 { font-family: var(--numeros); font-weight: 600; font-size: 1.3rem; margin: 1
 
 /* Sugerencias */
 .sugerencia textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.6rem; border-radius: 10px; border: 1px solid var(--linea); background: var(--fondo); color: inherit; margin-bottom: 0.6rem; }
+
+/* Número de la suerte del día */
+.numero-suerte .ns-titulo { margin: 0 0 0.5rem; font-weight: 600; }
+.ns-cuerpo { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 0.8rem; }
+.ns-numero {
+  display: inline-grid; place-items: center;
+  width: 3.4rem; height: 3.4rem; border-radius: 50%;
+  background: var(--marcador); color: var(--marcador-tinta);
+  font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.ns-sueno { font-size: 1.1rem; font-weight: 600; }
+.ns-botones { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.ns-botones a.boton { text-decoration: none; color: #fff; }
+@media (prefers-color-scheme: dark) { .ns-botones a.boton { color: #0b1a13; } }
+.numero-suerte > .tenue { margin: 0; font-size: 0.85rem; }
+
+/* Pedido de calificación cuando sale una jugada */
+.cartel-acierto { border-color: var(--exito); margin-bottom: 0.8rem; }
+.cartel-botones a.boton { color: #fff; }
+@media (prefers-color-scheme: dark) { .cartel-botones a.boton { color: #0b1a13; } }
