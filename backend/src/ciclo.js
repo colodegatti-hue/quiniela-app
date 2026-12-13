@@ -76,6 +76,9 @@ export function crearCiclo(opciones = {}) {
 
   let estado = null;
   let enCurso = null;
+  // La Turista: fechas ya guardadas y último pedido (sobreviven al cambio de día)
+  const turistasListas = new Set();
+  let ultimaTurista = 0;
 
   async function cargarEstado(fecha) {
     estado = {
@@ -380,26 +383,37 @@ export function crearCiclo(opciones = {}) {
     }
 
     // ---- 3g. La Turista de Córdoba (22:15): solo la publica La Nación.
-    // Se busca cada 2 minutos desde que sale hasta la medianoche, hasta tenerla.
-    if (fuentes.buscarTurista && base.agregarExtracto && ar.diaSemana !== 0) {
-      const desde = minutosDesde('turista');
-      const yaEsta = (estado.vistas.turista ?? []).includes('cordoba');
-      if (!yaEsta && desde >= 1 && desde <= 105 && ahora - (estado.ultimaTurista ?? 0) >= 2 * 60000) {
-        estado.ultimaTurista = ahora.getTime();
+    // Se busca cada 2 minutos desde las 22:16 hasta las 02:00 del día siguiente
+    // (La Nación a veces la sube tarde), hasta tenerla.
+    if (fuentes.buscarTurista && base.agregarExtracto) {
+      // Fecha del sorteo que corresponde buscar: 2 h 15 min atrás cae en el día del sorteo
+      const obj = horarios.horaArgentina(new Date(ahora.getTime() - 135 * 60000));
+      const desde = (ahora - horarios.instanteDelSorteo(obj.fecha, 'turista')) / 60000;
+      const yaEsta = turistasListas.has(obj.fecha) || (obj.fecha === ar.fecha && (estado.vistas.turista ?? []).includes('cordoba'));
+      if (obj.diaSemana !== 0 && !yaEsta && desde >= 1 && desde <= 225 && ahora - ultimaTurista >= 2 * 60000) {
+        ultimaTurista = ahora.getTime();
         try {
-          const x = (await fuentes.buscarTurista()).find((p) => p.fecha === ar.fecha);
-          if (x) {
+          const lista = await fuentes.buscarTurista();
+          const x = lista.find((p) => p.fecha === obj.fecha);
+          if (!x) {
+            resumen.turista = `La Nación todavía no tiene la del ${obj.fecha} (tiene: ${lista.map((p) => p.fecha).join(', ') || 'nada'})`;
+          } else {
             const extracto = { quiniela: 'cordoba', numeros: x.numeros, letras: null };
-            const res = await base.agregarExtracto(ar.fecha, 'turista', extracto, 'quinieleando');
-            await anotarPublicacion(ar.fecha, 'turista', 'lanacion', ahora, resumen);
-            if (res === 'omitido') {
-              estado.vistas.turista = [...new Set([...(estado.vistas.turista ?? []), 'cordoba'])];
-            } else {
-              estado.sorteosHoy.turista ??= 'quinieleando';
-              resumen.guardados.push({ fecha: ar.fecha, turno: 'turista', fuente: 'lanacion', resultado: res, quiniela: 'cordoba' });
-              const sorteo = { fecha: ar.fecha, turno: 'turista', numero: null, fuente: 'quinieleando', extractos: [extracto] };
+            const res = await base.agregarExtracto(obj.fecha, 'turista', extracto, 'quinieleando');
+            await anotarPublicacion(obj.fecha, 'turista', 'lanacion', ahora, resumen);
+            turistasListas.add(obj.fecha);
+            if (res !== 'omitido') {
+              resumen.guardados.push({ fecha: obj.fecha, turno: 'turista', fuente: 'lanacion', resultado: res, quiniela: 'cordoba' });
+              const sorteo = { fecha: obj.fecha, turno: 'turista', numero: null, fuente: 'quinieleando', extractos: [extracto] };
               alGuardar(sorteo, res);
-              sumarAlDia(sorteo, ['cordoba']);
+              if (obj.fecha === ar.fecha) {
+                estado.sorteosHoy.turista ??= 'quinieleando';
+                sumarAlDia(sorteo, ['cordoba']);
+              } else {
+                alListo(sorteo, { nuevas: ['cordoba'], completo: true }); // llegó después de medianoche
+              }
+            } else if (obj.fecha === ar.fecha) {
+              estado.vistas.turista = [...new Set([...(estado.vistas.turista ?? []), 'cordoba'])];
             }
           }
         } catch (e) {

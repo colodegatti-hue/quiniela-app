@@ -567,3 +567,27 @@ test('La Turista: si todavía no salió, reintenta cada 2 minutos y no los domin
   await domingo.tick(new Date('2026-12-13T22:20:00-03:00'));
   assert.equal(pedidos, 2);
 });
+
+test('La Turista: si La Nación la sube después de medianoche, la guarda con la fecha del sorteo', async () => {
+  const base = baseEnMemoria();
+  const agregados = [];
+  base.agregarExtracto = async (fecha, turno, extracto) => { agregados.push(`${fecha}|${turno}|${extracto.quiniela}`); return 'nuevo'; };
+  const { fuentes } = fuentesFalsas({});
+  let publicada = false;
+  fuentes.buscarTurista = async () => (publicada ? [{ fecha: '2026-12-12', turno: 'turista', numeros: Array(20).fill('4321') }] : [{ fecha: '2026-12-11', turno: 'turista', numeros: Array(20).fill('1234') }]);
+  const avisados = [];
+  const ciclo = crearCiclo({ base, fuentes, sorteoInicial: 53000, alListo: (s, extra) => avisados.push({ fecha: s.fecha, turno: s.turno, ...extra }) });
+  const r1 = await ciclo.tick(new Date('2026-12-12T23:50:00-03:00')); // sábado: todavía no está
+  assert.match(r1.turista, /todavía no tiene la del 2026-12-12/);
+  publicada = true;
+  await ciclo.tick(new Date('2026-12-13T00:20:00-03:00')); // domingo después de medianoche
+  assert.deepEqual(agregados, ['2026-12-12|turista|cordoba']);
+  assert.deepEqual(avisados, [{ fecha: '2026-12-12', turno: 'turista', nuevas: ['cordoba'], completo: true }]);
+  await ciclo.tick(new Date('2026-12-13T00:30:00-03:00'));
+  assert.equal(agregados.length, 1);
+  // Pasadas las 02:00 ya no busca
+  const tarde = crearCiclo({ base, fuentes, sorteoInicial: 53000 });
+  const antes = agregados.length;
+  await tarde.tick(new Date('2026-12-13T02:30:00-03:00'));
+  assert.equal(agregados.length, antes);
+});
