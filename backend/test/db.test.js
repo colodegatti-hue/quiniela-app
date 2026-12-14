@@ -119,6 +119,11 @@ test('Base real: resumen público de los 100 números', opciones, async () => {
   assert.equal(n79.quinielas[0].quiniela, 'ciudad');
   const suma = r.numeros.reduce((s, x) => s + x.cabezas, 0);
   assert.equal(suma, r.sorteos); // una cabeza por sorteo
+  // Detalle: últimas cabezas con el número completo y conteo por turno
+  assert.equal(n79.ultimas[0].numero, '9179');
+  assert.equal(n79.ultimas[0].fecha, '2026-10-08');
+  assert.equal(n79.ultimas.length, n79.cabezas > 8 ? 8 : n79.cabezas);
+  assert.equal(Object.values(n79.porTurno).reduce((a, b) => a + b, 0), n79.cabezas);
 });
 
 test('Base real: números de sorteo faltantes', opciones, async () => {

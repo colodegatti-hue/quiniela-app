@@ -253,6 +253,15 @@ export async function resumenNumeros(desde, quinielas) {
     [desde, quinielas],
   );
   const t = await db().query('select count(*)::int as sorteos from extractos where fecha >= $1 and quiniela = any($2)', [desde, quinielas]);
+  // Cada cabeza del período, para armar las últimas veces, por turno y cada cuántos días sale
+  const c = await db().query(
+    `select fecha::text as fecha, turno, quiniela, numeros[1] as numero from extractos
+     where fecha >= $1 and quiniela = any($2)
+     order by fecha desc, array_position(array['turista','nocturna','vespertina','matutina','primera','previa'], turno), quiniela`,
+    [desde, quinielas],
+  );
+  const cabezas = {};
+  for (const x of c.rows) (cabezas[String(x.numero).slice(-2)] ||= []).push(x);
   const porQuiniela = {};
   for (const x of q.rows) (porQuiniela[x.n] ||= []).push({ quiniela: x.quiniela, cabezas: x.c });
   const porNumero = new Map(r.rows.map((x) => [x.n, x]));
@@ -267,9 +276,25 @@ export async function resumenNumeros(desde, quinielas) {
       en20: x?.en20 ?? 0,
       ultimaCabeza: fecha ? { fecha, turno, quiniela } : null,
       quinielas: (porQuiniela[n] || []).sort((a, b) => b.cabezas - a.cabezas),
+      ...detalleCabezas(cabezas[n] || []),
     });
   }
   return { desde, sorteos: t.rows[0].sorteos, quinielas, numeros };
+}
+
+// Últimas 8 cabezas (con el número de 4 cifras), cuántas por turno y cada cuántos días sale.
+// lista: cabezas de un número, de la más nueva a la más vieja.
+export function detalleCabezas(lista) {
+  const porTurno = {};
+  for (const x of lista) porTurno[x.turno] = (porTurno[x.turno] ?? 0) + 1;
+  const dias = [...new Set(lista.map((x) => x.fecha))].sort();
+  const saltos = dias.slice(1).map((d, i) => Math.round((new Date(`${d}T12:00:00Z`) - new Date(`${dias[i]}T12:00:00Z`)) / 864e5));
+  return {
+    ultimas: lista.slice(0, 8).map(({ fecha, turno, quiniela, numero }) => ({ fecha, turno, quiniela, numero })),
+    porTurno,
+    cadaDias: saltos.length ? Math.round((saltos.reduce((a, b) => a + b, 0) / saltos.length) * 10) / 10 : null,
+    mayorAusencia: saltos.length ? Math.max(...saltos) : null,
+  };
 }
 
 // ---- Estadísticas ---------------------------------------------------
