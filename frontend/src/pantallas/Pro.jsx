@@ -73,8 +73,9 @@ function IngresarCodigo() {
   );
 }
 
-// Cambió de celular: con el número de operación de Mercado Pago
-function RecuperarPro() {
+// Cambió de celular: con el número de operación del pago.
+// En la app de Google Play no se nombra el medio de pago (política de pagos de Play).
+function RecuperarPro({ play }) {
   const [abierto, setAbierto] = useState(false);
   const [pago, setPago] = useState('');
   const [estado, setEstado] = useState({ ocupado: false, error: null });
@@ -97,9 +98,13 @@ function RecuperarPro() {
   return (
     <section className="bloque">
       <h3>Recuperar mi Pro</h3>
-      <p className="tenue">Poné el <strong>número de operación</strong> de tu pago. Lo encontrás en Mercado Pago → Actividad → el pago a Quiniela al Toque, o en el mail del comprobante. El Pro pasa a este teléfono y deja de funcionar en el anterior.</p>
+      <p className="tenue">
+        Poné el <strong>número de operación</strong> de tu pago.{' '}
+        {play ? 'Figura en el comprobante que te llegó por mail.' : 'Lo encontrás en Mercado Pago → Actividad → el pago a Quiniela al Toque, o en el mail del comprobante.'}{' '}
+        El Pro pasa a este teléfono y deja de funcionar en el anterior.
+      </p>
       <form className="alertas-agregar" onSubmit={enviar}>
-        <input className="entrada-codigo entrada-operacion" inputMode="numeric" maxLength={20} placeholder="Número de operación" value={pago} onChange={(e) => setPago(e.target.value.replace(/\D/g, ''))} aria-label="Número de operación de Mercado Pago" />
+        <input className="entrada-codigo entrada-operacion" inputMode="numeric" maxLength={20} placeholder="Número de operación" value={pago} onChange={(e) => setPago(e.target.value.replace(/\D/g, ''))} aria-label="Número de operación del pago" />
         <button type="submit" className="boton secundario" disabled={estado.ocupado}>{estado.ocupado ? 'Revisando…' : 'Recuperar'}</button>
       </form>
       {estado.error && <p className="error" role="alert">{estado.error}</p>}
@@ -196,7 +201,7 @@ export default function Pro() {
 
       {!datos && <IngresarCodigo />}
 
-      {!pro && <RecuperarPro />}
+      {!pro && <RecuperarPro play={play} />}
 
       {play && !datos && (
         <p className="nota">¿Todavía no tenés código? Lo conseguís en nuestra web, quinielaaltoque.app.</p>
