@@ -1,5 +1,6 @@
 import Sugerencia from '../componentes/Sugerencia.jsx';
 import CalificarAcierto from '../componentes/CalificarAcierto.jsx';
+import ControlGasto from '../componentes/ControlGasto.jsx';
 import { tomarNumeroParaJugar } from '../util/suerte.js';
 import { useEffect, useState } from 'react';
 import PanelAvisos from '../componentes/PanelAvisos.jsx';
@@ -308,6 +309,7 @@ export default function Jugadas() {
       )}
 
       {!creando && hayAcierto && <CalificarAcierto />}
+      {!creando && <ControlGasto jugadas={jugadas} />}
 
       <div className="lista-jugadas">
         {ordenadas.map((j) => (

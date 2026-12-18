@@ -92,7 +92,7 @@ export function resultadosGuardados(fecha) {
 // Borra los resultados guardados de hace más de 14 días (para no llenar el teléfono)
 export function podarMemoria(fechaActual, almacen = localStorage) {
   const limite = new Date(`${fechaActual}T12:00:00Z`);
-  limite.setUTCDate(limite.getUTCDate() - 14);
+  limite.setUTCDate(limite.getUTCDate() - 35); // un mes y algo (control de gasto del mes)
   const desde = limite.toISOString().slice(0, 10);
   const viejas = [];
   for (let i = 0; i < almacen.length; i++) {
@@ -129,6 +129,15 @@ export async function obtenerResultados(fecha) {
     if (guardado) return { ...guardado, sinConexion: true };
     throw e;
   }
+}
+
+// Para el control de gasto: un día que ya terminó no cambia, así que si el teléfono
+// lo guardó después de las 2 de la mañana del día siguiente, no se vuelve a pedir.
+export async function resultadosParaControl(fecha) {
+  const g = leerMemoria(fecha);
+  const finDelDia = Date.parse(`${fecha}T12:00:00Z`) + 864e5 - 5 * 3600e3; // 02:00 (Argentina) del día siguiente
+  if (g?.guardado && g.guardado >= finDelDia) return g;
+  return obtenerResultados(fecha);
 }
 
 // Extracto (20 números) de una quiniela en un turno, o null
