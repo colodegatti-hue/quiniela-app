@@ -828,3 +828,28 @@ button.turista:active { background: var(--verde-claro); }
 .tu-num { font-family: var(--numeros); font-weight: 700; font-size: 1.8rem; line-height: 1; color: var(--rojo); font-variant-numeric: tabular-nums; }
 .tu-num.td-vacia { color: var(--tenue); }
 .tu-sueno { font-size: 0.8rem; color: var(--tenue); margin-top: 0.2rem; white-space: nowrap; }
+
+/* Control de gasto del mes (Mis jugadas) */
+.control-gasto { margin-bottom: 0.9rem; }
+.cg-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
+.cg-titulo { margin: 0; font-weight: 700; }
+.cg-meses button { padding: 0.25rem 0.7rem; font-size: 0.8rem; text-transform: capitalize; }
+.cg-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.cg-cifras div { background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px; padding: 0.5rem 0.4rem; text-align: center; }
+.cg-cifras span { display: block; font-size: 0.75rem; color: var(--tenue); }
+.cg-cifras b { display: block; font-size: 1.02rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cg-positivo b { color: var(--exito); }
+.cg-negativo b { color: var(--rojo); }
+.cg-detalle { margin: 0.5rem 0 0; font-size: 0.82rem; }
+.cg-limite { margin-top: 0.7rem; }
+.cg-limite p { margin: 0.3rem 0 0; font-size: 0.85rem; }
+.cg-barra { height: 8px; border-radius: 99px; background: var(--linea); overflow: hidden; }
+.cg-barra span { display: block; height: 100%; background: var(--exito); border-radius: 99px; }
+.cg-cerca .cg-barra span { background: #e2b93b; }
+.cg-pasado .cg-barra span { background: var(--rojo); }
+.cg-pasado p { color: var(--rojo); font-weight: 600; }
+.cg-poner { margin-top: 0.6rem; }
+.cg-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
+.cg-form label { width: 100%; font-size: 0.85rem; }
+.cg-form input { flex: 1; min-width: 8rem; }
+.cg-nota { margin: 0.4rem 0 0; font-size: 0.78rem; }
