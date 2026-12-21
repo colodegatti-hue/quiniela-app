@@ -267,7 +267,81 @@ export function crearAvisos(opciones = {}) {
     return informe;
   }
 
-  return { avisarSorteo, recordar, prueba, avisarAdmins, resumirPremios };
+  // A la noche (22:30 a 22:44, después de la Nocturna): resumen del día con las cabezas
+  // y cómo le fue con sus jugadas. Se puede apagar en Avisos ("Resumen del día a la noche").
+  const resumidasNoche = new Set();
+  async function resumenNoche(ahora = new Date()) {
+    const informe = { enviados: 0, fallidos: 0 };
+    const ar = horaArgentina(ahora);
+    if (!activo() || !base.resultadosDeFecha || ar.diaSemana === 0 || ar.minutos < 1350 || ar.minutos > 1364 || resumidasNoche.has(ar.fecha)) return informe;
+    const dia = await base.resultadosDeFecha(ar.fecha);
+    if (!dia.turnos.some((t) => t.turno === 'nocturna')) return informe; // todavía no está la Nocturna (o no hubo sorteos)
+    resumidasNoche.add(ar.fecha);
+    // Una sola vez por día aunque el servidor se reinicie
+    if (base.alertaNueva && !(await base.alertaNueva(`resumen-noche-${ar.fecha}`))) return informe;
+    const subs = (await base.listarSuscripciones()).filter(quiereResumenNoche);
+    for (let i = 0; i < subs.length; i += 20) {
+      await Promise.all(subs.slice(i, i + 20).map(async (sub) => {
+        const datos = textoResumenNoche(sub, dia);
+        if (datos) await mandar(sub, datos, informe);
+      }));
+    }
+    return informe;
+  }
+
+  return { avisarSorteo, recordar, prueba, avisarAdmins, resumirPremios, resumenNoche };
+}
+
+// Sin elegir nada: lo recibe quien tiene activadas las cabezas
+export function quiereResumenNoche(sub) {
+  const prefs = sub?.preferencias || {};
+  return typeof prefs.resumenNoche === 'boolean' ? prefs.resumenNoche : prefs.cabezas !== false;
+}
+
+// Texto del resumen de la noche. dia = resultadosDeFecha(fecha)
+export function textoResumenNoche(sub, dia) {
+  const prefs = sub.preferencias || {};
+  const turnos = dia.turnos.filter((t) => TURNOS.some((x) => x.id === t.turno));
+  if (!turnos.length) return null;
+  const completo = (ex) => ex && !ex.parcial && ex.numeros.every((n) => /^\d{4}$/.test(String(n)));
+
+  // Sus jugadas de hoy
+  const jugadas = (Array.isArray(sub.jugadas) ? sub.jugadas : []).filter((j) => jugadaAplica(j, dia.fecha) && UBICACIONES[j.ubicacion]);
+  let ganadas = 0;
+  let premio = 0;
+  let conMonto = false;
+  for (const j of jugadas) {
+    for (const t of turnos) {
+      if (!j.turnos?.includes(t.turno)) continue;
+      for (const q of j.quinielas || []) {
+        const ex = t.quinielas[q];
+        if (!completo(ex)) continue;
+        let ev;
+        try { ev = evaluarGuardada({ ...j, monto: Number(j.monto) || 1 }, ex.numeros); } catch { continue; }
+        if (ev.estado !== 'gano') continue;
+        ganadas++;
+        if (Number(j.monto)) { conMonto = true; premio += ev.resultado.premio; }
+      }
+    }
+  }
+
+  // Cabezas del día (2 cifras) de hasta 3 quinielas elegidas
+  const elegidas = Array.isArray(prefs.quinielas) && prefs.quinielas.length ? prefs.quinielas : QUINIELAS_POR_DEFECTO;
+  const lineas = ORDEN.filter((q) => elegidas.includes(q) && turnos.some((t) => t.quinielas[q]))
+    .slice(0, 3)
+    .map((q) => `${NOMBRES[q]}: ${turnos.map((t) => String(t.quinielas[q]?.numeros?.[0] ?? '').slice(-2) || '–').join(' · ')}`);
+
+  let titulo = 'Así salió la quiniela hoy';
+  let url = '/#/resultados';
+  if (ganadas) {
+    titulo = conMonto ? `Hoy ganaste ${pesos(premio)} estimado 🎉` : `Hoy acertaste ${ganadas === 1 ? 'una jugada' : `${ganadas} jugadas`} 🎉`;
+    url = '/#/jugadas';
+  } else if (jugadas.length) {
+    titulo = 'Hoy no salieron tus jugadas';
+    url = '/#/jugadas';
+  }
+  if (!lineas.length && titulo === 'Así salió la quiniela hoy') return null;
+  return { titulo, cuerpo: lineas.join('\n') || 'Mirá el detalle en la app.', url, etiqueta: `noche-${dia.fecha}` };
 }
 
 // Texto del resumen de la mañana: "Ayer salió tu 79 en la Nocturna"

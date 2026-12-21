@@ -152,6 +152,12 @@ app.get('/cron/tick', exigirClave, async (req, res) => {
       console.error('[resumen premios] error:', e.message);
     }
     try {
+      const r = await avisos.resumenNoche();
+      if (r.enviados || r.fallidos) resumen.resumenNoche = r;
+    } catch (e) {
+      console.error('[resumen noche] error:', e.message);
+    }
+    try {
       const fallas = await vigilancia.revisar(ciclo.verEstado());
       if (fallas.length) resumen.alertasFallas = fallas;
     } catch (e) {
@@ -343,6 +349,8 @@ function limpiarPreferencias(p = {}) {
     cabezas: p.cabezas !== false,
     quinielas: Array.isArray(p.quinielas) ? p.quinielas.map(String).slice(0, 25) : undefined,
     recordatorio: p.recordatorio === true,
+    // Resumen del día a la noche (sin elegir: lo decide "cabezas")
+    resumenNoche: typeof p.resumenNoche === 'boolean' ? p.resumenNoche : undefined,
     // Números a seguir (de 2 cifras, sin repetir, como mucho 10)
     alertas: Array.isArray(p.alertas) ? [...new Set(p.alertas.map(String).filter((n) => /^\d{2}$/.test(n)))].slice(0, 10) : [],
     alertasDonde: p.alertasDonde === 'a_los_20' ? 'a_los_20' : 'cabeza',
