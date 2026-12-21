@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { armarAviso, turnoParaRecordar, crearAvisos } from '../src/avisos.js';
+import { armarAviso, turnoParaRecordar, crearAvisos, textoResumenNoche, quiereResumenNoche } from '../src/avisos.js';
 import { MATUTINA_53009 } from './datos-reales.js';
 
 const SORTEO = {
@@ -238,4 +238,66 @@ test('Alerta de número solo en las quinielas elegidas', () => {
   const solo = armarAviso({ preferencias: { cabezas: false, alertas: ['79'], alertasDonde: 'a_los_20', alertasQuinielas: ['santafe'] }, jugadas: [] }, SORTEO);
   assert.equal(solo.cuerpo, 'Santa Fe en la ubicación 5');
   assert.equal(armarAviso({ preferencias: { cabezas: false, alertas: ['79'], alertasQuinielas: ['cordoba'] }, jugadas: [] }, SORTEO), null);
+});
+
+// ---- Resumen de la noche ------------------------------------------------
+const DIA = {
+  fecha: '2026-10-08',
+  turnos: ['previa', 'primera', 'matutina', 'vespertina', 'nocturna'].map((turno) => ({
+    turno,
+    quinielas: Object.fromEntries(Object.entries(MATUTINA_53009).map(([q, numeros]) => [q, { numeros }])),
+  })),
+};
+
+test('Resumen de la noche: cabezas del día de las quinielas elegidas', () => {
+  const a = textoResumenNoche({ preferencias: { quinielas: ['cordoba', 'ciudad'] }, jugadas: [] }, DIA);
+  assert.equal(a.titulo, 'Así salió la quiniela hoy');
+  assert.equal(a.cuerpo, 'Ciudad: 79 · 79 · 79 · 79 · 79\nCórdoba: 00 · 00 · 00 · 00 · 00');
+  assert.equal(a.etiqueta, 'noche-2026-10-08');
+});
+
+test('Resumen de la noche: cuenta lo que ganó con sus jugadas', () => {
+  const jugadas = [{ numero: '79', ubicacion: 'cabeza', quinielas: ['ciudad'], turnos: ['matutina'], fecha: '2026-10-08', monto: 100 }];
+  const a = textoResumenNoche({ preferencias: {}, jugadas }, DIA);
+  assert.equal(a.titulo, 'Hoy ganaste $7.000 estimado 🎉');
+  assert.equal(a.url, '/#/jugadas');
+  const no = textoResumenNoche({ preferencias: {}, jugadas: [{ ...jugadas[0], numero: '12' }] }, DIA);
+  assert.equal(no.titulo, 'Hoy no salieron tus jugadas');
+});
+
+test('Resumen de la noche: se puede apagar (y sin elegir sigue a las cabezas)', () => {
+  assert.equal(quiereResumenNoche({ preferencias: {} }), true);
+  assert.equal(quiereResumenNoche({ preferencias: { cabezas: false } }), false);
+  assert.equal(quiereResumenNoche({ preferencias: { cabezas: false, resumenNoche: true } }), true);
+  assert.equal(quiereResumenNoche({ preferencias: { resumenNoche: false } }), false);
+});
+
+test('Resumen de la noche: a las 22:30, una sola vez y solo a quien lo quiere', async () => {
+  const subs = [
+    { endpoint: 'https://push/a', preferencias: {}, jugadas: [] },
+    { endpoint: 'https://push/b', preferencias: { resumenNoche: false }, jugadas: [] },
+  ];
+  const base = baseFalsa(subs);
+  base.resultadosDeFecha = async () => DIA;
+  const claves = new Set();
+  base.alertaNueva = async (c) => (claves.has(c) ? false : (claves.add(c), true));
+  const enviados = [];
+  const avisos = crearAvisos({ base, activo: () => true, enviar: async (sub, datos) => { enviados.push([sub.endpoint, datos]); } });
+  assert.equal((await avisos.resumenNoche(new Date('2026-10-09T01:20:00Z'))).enviados, 0); // 22:20
+  assert.equal((await avisos.resumenNoche(new Date('2026-10-09T01:31:00Z'))).enviados, 1); // 22:31
+  assert.equal(enviados[0][0], 'https://push/a');
+  assert.equal((await avisos.resumenNoche(new Date('2026-10-09T01:33:00Z'))).enviados, 0);
+  // Otro servidor (reinicio): la base ya lo marcó
+  const otro = crearAvisos({ base, activo: () => true, enviar: async () => {} });
+  assert.equal((await otro.resumenNoche(new Date('2026-10-09T01:34:00Z'))).enviados, 0);
+});
+
+test('Resumen de la noche: si todavía no está la Nocturna, espera', async () => {
+  const base = baseFalsa([{ endpoint: 'https://push/a', preferencias: {}, jugadas: [] }]);
+  let dia = { ...DIA, turnos: DIA.turnos.slice(0, 4) };
+  base.resultadosDeFecha = async () => dia;
+  const avisos = crearAvisos({ base, activo: () => true, enviar: async () => {} });
+  assert.equal((await avisos.resumenNoche(new Date('2026-10-09T01:31:00Z'))).enviados, 0);
+  dia = DIA;
+  assert.equal((await avisos.resumenNoche(new Date('2026-10-09T01:35:00Z'))).enviados, 1);
 });

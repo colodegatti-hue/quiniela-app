@@ -172,6 +172,10 @@ export default function PanelAvisos() {
             <input type="checkbox" checked={prefs.recordatorio} onChange={(e) => cambiar({ ...prefs, recordatorio: e.target.checked })} />
             <span>Recordarme 15 minutos antes de cada turno</span>
           </label>
+          <label className="interruptor">
+            <input type="checkbox" checked={prefs.resumenNoche ?? prefs.cabezas !== false} onChange={(e) => cambiar({ ...prefs, resumenNoche: e.target.checked })} />
+            <span>Resumen del día a las 22:30 (cabezas y tus jugadas)</span>
+          </label>
           <div className="acciones">
             <button type="button" className="boton secundario" disabled={ocupado} onClick={() => hacer(avisoDePrueba, 'Te mandamos un aviso de prueba.')}>Probar aviso</button>
             <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer(async () => { await desactivarAvisos(); setActivos(false); }, 'Desactivaste los avisos.')}>Desactivar</button>
