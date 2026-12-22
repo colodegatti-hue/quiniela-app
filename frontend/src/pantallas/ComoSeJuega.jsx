@@ -31,7 +31,7 @@ export default function ComoSeJuega() {
       </p>
 
       <h3>Horarios</h3>
-      <p>Hay cinco sorteos por día, de lunes a sábado. Los domingos no se sortea.</p>
+      <p>Hay cinco sorteos por día, de lunes a sábado, y en Córdoba se suma La Turista a la noche. Los domingos no se sortea.</p>
       <table className="tabla">
         <thead><tr><th>Turno</th><th>Hora</th></tr></thead>
         <tbody>{TURNOS.map((t) => <tr key={t.id}><td>{t.nombre}</td><td>{t.hora}</td></tr>)}<tr><td>{TURISTA.nombre} (solo Córdoba)</td><td>{TURISTA.hora}</td></tr></tbody>

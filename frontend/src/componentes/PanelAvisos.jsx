@@ -91,6 +91,7 @@ export default function PanelAvisos() {
   const [ocupado, setOcupado] = useState(false);
   const [masProvincias, setMasProvincias] = useState(false);
   const [mensaje, setMensaje] = useState(null);
+  const [abierto, setAbierto] = useState(false); // con los avisos ya activados, las opciones arrancan cerradas
   const soporte = soporteAvisos();
 
   useEffect(() => {
@@ -138,7 +139,14 @@ export default function PanelAvisos() {
         </>
       )}
 
-      {activos && (
+      {activos && !abierto && (
+        <>
+          <p>🔔 Activados: {resumenAvisos(prefs)}.</p>
+          <button type="button" className="boton secundario" onClick={() => setAbierto(true)}>Cambiar avisos</button>
+        </>
+      )}
+
+      {activos && abierto && (
         <div className="avisos-opciones">
           <label className="interruptor">
             <input type="checkbox" checked={prefs.cabezas} onChange={(e) => cambiar({ ...prefs, cabezas: e.target.checked })} />
@@ -179,6 +187,7 @@ export default function PanelAvisos() {
           <div className="acciones">
             <button type="button" className="boton secundario" disabled={ocupado} onClick={() => hacer(avisoDePrueba, 'Te mandamos un aviso de prueba.')}>Probar aviso</button>
             <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer(async () => { await desactivarAvisos(); setActivos(false); }, 'Desactivaste los avisos.')}>Desactivar</button>
+            <button type="button" className="enlace" onClick={() => setAbierto(false)}>Listo</button>
           </div>
         </div>
       )}
@@ -187,3 +196,18 @@ export default function PanelAvisos() {
     </section>
   );
 }
+
+// "cabezas de Ciudad y Córdoba, tus jugadas y el resumen de las 22:30"
+export function resumenAvisos(prefs) {
+  const partes = [];
+  if (prefs.cabezas !== false) {
+    const n = prefs.quinielas?.length || 0;
+    partes.push(n === 1 ? `cabezas de ${nombreQuiniela(prefs.quinielas[0])}` : `cabezas de ${n || 5} quinielas`);
+  }
+  partes.push('tus jugadas');
+  if (prefs.alertas?.length) partes.push(prefs.alertas.length === 1 ? `el ${prefs.alertas[0]}` : `${prefs.alertas.length} números`);
+  if (prefs.recordatorio) partes.push('recordatorio antes de cada turno');
+  if (prefs.resumenNoche ?? prefs.cabezas !== false) partes.push('el resumen de las 22:30');
+  return partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+}
+const nombreQuiniela = (id) => [...PRINCIPALES, ...PROVINCIALES].find((q) => q.id === id)?.nombre ?? id;
