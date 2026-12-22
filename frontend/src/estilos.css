@@ -699,7 +699,7 @@ h3 { font-family: var(--numeros); font-weight: 600; font-size: 1.3rem; margin: 1
 .elegir-quinielas-panel { margin-top: 0.8rem; }
 .compartir-app { margin: 1.4rem 0 0.4rem; text-align: center; }
 .compartir-app .tenue { margin: 0.4rem 0 0; font-size: 0.9rem; }
-.compartir-app.compacto { margin: 0 0 1rem; text-align: left; }
+.compartir-app.compacto { margin: 0.8rem 0 1rem; text-align: left; }
 
 /* Números: elegir la quiniela con un desplegable */
 .elegir-quiniela { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
