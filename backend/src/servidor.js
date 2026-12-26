@@ -20,6 +20,7 @@ import { crearVigilancia } from './vigilancia.js';
 import { montarAdmin } from './admin.js';
 import { crearAvisos, pushConfigurado } from './avisos.js';
 import { crearPro, planes, codigoValido } from './pro.js';
+import { crearGooglePlay, playConfigurado } from './googleplay.js';
 import { mpConfigurado, crearPreferencia, cuentaMp } from './mercadopago.js';
 import { crearCiclo } from './ciclo.js';
 import { horaArgentina, QUINIELAS, TURNOS, IDS_PROVINCIALES } from './horarios.js';
@@ -60,6 +61,7 @@ const avisos = crearAvisos();
 // Si falta una quiniela pasado un rato del sorteo, le avisa a los teléfonos de administrador
 const vigilancia = crearVigilancia({ base: { alertaNueva }, enviar: (datos) => avisos.avisarAdmins(datos) });
 const pro = crearPro();
+const play = crearGooglePlay();
 const cacheEstadisticas = new Map(); // "quiniela|dias|fecha" -> datos (se borra cuando llega un sorteo)
 const IDS_ESTADISTICAS = ['ciudad', 'provincia', 'santafe', 'cordoba', 'entrerios', 'mendoza', 'montevideo', ...IDS_PROVINCIALES];
 
@@ -132,6 +134,7 @@ app.get('/salud', (req, res) => {
 // Lo llaman cron-job.org y/o GitHub (lunes a sábado, de 10 a 23).
 // Freno: como mucho una búsqueda cada 45 segundos, aunque lo llamen más seguido.
 let ultimoTick = { hora: 0, resumen: null };
+let revisionPlay = null; // fecha de la última revisión de compras anuladas de Google Play
 app.get('/cron/tick', exigirClave, async (req, res) => {
   if (Date.now() - ultimoTick.hora < 45000) {
     return res.json({ ok: true, omitido: 'Ya se buscó hace menos de 45 segundos' });
@@ -156,6 +159,19 @@ app.get('/cron/tick', exigirClave, async (req, res) => {
       if (r.enviados || r.fallidos) resumen.resumenNoche = r;
     } catch (e) {
       console.error('[resumen noche] error:', e.message);
+    }
+    try {
+      // Una vez por día (después de las 11): compras de Google Play reembolsadas → se descuentan los días
+      const ar = horaArgentina();
+      if (playConfigurado() && ar.minutos >= 660 && revisionPlay !== ar.fecha) {
+        revisionPlay = ar.fecha;
+        if (await alertaNueva(`play-anuladas-${ar.fecha}`)) {
+          const r = await play.revisarAnuladas();
+          if (r.anuladas) resumen.playAnuladas = r;
+        }
+      }
+    } catch (e) {
+      console.error('[play] anuladas:', e.message, e.detalle ?? '');
     }
     try {
       const fallas = await vigilancia.revisar(ciclo.verEstado());
@@ -487,6 +503,22 @@ app.post('/api/pro/aviso-pago', (req, res) => {
   pro.procesarAviso(id)
     .then((r) => r.ok && !r.ya && console.log(`[pro] pago ${id} aprobado por aviso`))
     .catch((e) => console.error('[pro] aviso:', e.message));
+});
+
+// Compra hecha con Google Play (solo la app de Play Store). Se verifica con Google antes de dar el Pro.
+app.post('/api/pro/play', async (req, res) => {
+  if (!playConfigurado()) return res.status(503).json({ error: 'El pago con Google Play todavía no está habilitado' });
+  if (demasiadosIntentos(req)) return res.status(429).json({ error: 'Demasiados intentos. Esperá unos minutos.' });
+  const { purchaseToken, producto, dispositivo, codigo } = req.body || {};
+  try {
+    const r = await play.verificar({ purchaseToken, producto, dispositivo, codigo });
+    if (r.error) return res.status(400).json(r);
+    const l = r.licencia;
+    res.json({ estado: r.estado, ...(l ? { codigo: l.codigo, plan: l.plan, vence: new Date(l.vence).toISOString(), activo: new Date(l.vence) > new Date() } : {}) });
+  } catch (e) {
+    console.error('[play] verificar:', e.message, e.detalle ?? '');
+    res.status(503).json({ error: 'No pudimos confirmar la compra con Google. Volvé a abrir la app en un rato y se activa sola.' });
+  }
 });
 
 // ¿Este código Pro está vigente? (anota el teléfono, máx. 3 por código)

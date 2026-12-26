@@ -16,7 +16,7 @@ before(async () => {
   const esquema = await readFile(new URL('../sql/esquema.sql', import.meta.url), 'utf8');
   const c = new pg.Client({ connectionString: URL_PRUEBA });
   await c.connect();
-  await c.query('drop table if exists extractos, publicaciones, sorteos, suscripciones, compras, licencias, arrepentimientos, cabezas, dispositivos, actividad, agencias, visitas, admin_registro, admin_dispositivos, alertas_admin, pozos, premios_avisados cascade');
+  await c.query('drop table if exists extractos, publicaciones, sorteos, suscripciones, compras, licencias, arrepentimientos, cabezas, dispositivos, actividad, agencias, visitas, admin_registro, admin_dispositivos, alertas_admin, pozos, premios_avisados, compras_play cascade');
   await c.query(esquema);
   await c.query(esquema); // se puede correr dos veces
   await c.end();
@@ -360,4 +360,18 @@ test('Base real: premios avisados, vistos y resumidos', opciones, async () => {
   // Los de hoy no entran en el resumen
   await db.guardarPremioAvisado('https://push/p3', '2026-10-31', 'primera', 'x', 'y');
   assert.equal((await db.premiosSinVer('2026-10-28', '2026-10-31')).length, 0);
+});
+
+test('Base real: compras de Google Play (código nuevo, días sumados y reembolso)', opciones, async () => {
+  const l = await db.extenderLicencia('424242', 'anual', 366, 'google play');
+  assert.equal(l.codigo, '424242');
+  await db.guardarCompraPlay({ token: 'tok-play-1', orderId: 'GPA.1', producto: 'pro_anual', codigo: '424242', dispositivo: 'tel', dias: 366 });
+  await db.guardarCompraPlay({ token: 'tok-play-1', orderId: 'GPA.1', producto: 'pro_anual', codigo: '424242', dispositivo: 'tel', dias: 366 }); // repetida: no falla
+  assert.equal((await db.buscarCompraPlay('tok-play-1')).codigo, '424242');
+  const l2 = await db.extenderLicencia('424242', 'mensual', 31);
+  assert.ok(new Date(l2.vence) - Date.now() > 390 * 864e5);
+  assert.ok(await db.anularCompraPlay('tok-play-1'));
+  assert.equal(await db.anularCompraPlay('tok-play-1'), null); // una sola vez
+  const l3 = await db.buscarLicencia('424242');
+  assert.ok(new Date(l3.vence) - Date.now() < 32 * 864e5);
 });
