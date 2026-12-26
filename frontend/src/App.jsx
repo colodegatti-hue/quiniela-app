@@ -8,7 +8,7 @@ import Suenos from './pantallas/Suenos.jsx';
 import Pro from './pantallas/Pro.jsx';
 import Legal from './pantallas/Legal.jsx';
 import Arrepentimiento from './pantallas/Arrepentimiento.jsx';
-import { usePro, tomarRetorno, revisarPro } from './util/pro.js';
+import { usePro, tomarRetorno, revisarPro, sincronizarPlay } from './util/pro.js';
 import { capturarOrigen, avisarUso } from './util/medicion.js';
 import { detectarPlay, contarApertura } from './util/plataforma.js';
 import { API } from './util/datos.js';
@@ -43,7 +43,7 @@ export default function App() {
   const [pantalla, setPantalla] = useState(pantallaActual);
   const { pro } = usePro();
 
-  useEffect(() => { revisarPro(); }, []);
+  useEffect(() => { revisarPro().finally(() => sincronizarPlay()); }, []);
 
   // Medición anónima: una vez por día (y al volver a la app si cambió el día)
   useEffect(() => {

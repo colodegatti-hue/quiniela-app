@@ -151,3 +151,80 @@ export function fechaVence(iso) {
   const d = new Date(iso);
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
+
+// ---- Google Play (solo dentro de la app de Play Store) ------------------
+// La app de Play trae la "Digital Goods API": si está, el Pro se cobra con
+// Google (lo exigen las reglas de Play). El servidor verifica cada compra con
+// Google antes de dar el código. En la web sigue Mercado Pago.
+const PLAY_BILLING = 'https://play.google.com/billing';
+export const PRODUCTOS_PLAY = { anual: 'pro_anual', mensual: 'pro_mensual' };
+
+let promesaServicio;
+// null = no estamos en la app de Play (o es una versión vieja sin cobro de Google)
+export function servicioPlay() {
+  promesaServicio ??= (async () => {
+    if (typeof window === 'undefined' || !('getDigitalGoodsService' in window)) return null;
+    try { return (await window.getDigitalGoodsService(PLAY_BILLING)) ?? null; } catch { return null; }
+  })();
+  return promesaServicio;
+}
+
+// { anual: { valor, texto }, mensual: { valor, texto } } con los precios de Google, o null
+export async function preciosPlay() {
+  const s = await servicioPlay();
+  if (!s) return null;
+  const detalles = await s.getDetails(Object.values(PRODUCTOS_PLAY));
+  const salida = {};
+  for (const [plan, producto] of Object.entries(PRODUCTOS_PLAY)) {
+    const d = detalles.find((x) => x.itemId === producto);
+    if (!d) continue;
+    const valor = Number(d.price.value);
+    let texto;
+    try { texto = new Intl.NumberFormat('es-AR', { style: 'currency', currency: d.price.currency, maximumFractionDigits: 0 }).format(valor); } catch { texto = `$${valor}`; }
+    salida[plan] = { valor, texto };
+  }
+  return salida;
+}
+
+async function verificarPlay(purchaseToken, producto) {
+  const r = await pedir('/api/pro/play', { purchaseToken, producto, dispositivo: idDispositivo(), codigo: leerPro()?.codigo });
+  if (r.error) throw new Error(r.error);
+  if (r.codigo) {
+    guardarPro({ codigo: r.codigo, plan: r.plan, vence: r.vence, revisado: new Date().toISOString() });
+    avisarCodigoAlServidor(r.codigo);
+  }
+  return r.estado;
+}
+
+// Abre la pantalla de pago de Google. Devuelve 'activado' | 'pendiente' | ... (AbortError si la cierra)
+export async function comprarEnPlay(plan) {
+  const producto = PRODUCTOS_PLAY[plan];
+  const pedido = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku: producto } }], {
+    total: { label: 'Total', amount: { currency: 'ARS', value: '0' } },
+  });
+  const respuesta = await pedido.show();
+  try {
+    const estado = await verificarPlay(respuesta.details.purchaseToken, producto);
+    await respuesta.complete('success');
+    return estado;
+  } catch (e) {
+    await respuesta.complete('fail').catch(() => {});
+    throw e;
+  }
+}
+
+// Al abrir la app: compras ya hechas con esta cuenta de Google (reinstaló o cambió de
+// celular → el Pro vuelve solo; venció → se libera para poder comprar de nuevo)
+let sincronizado = false;
+export async function sincronizarPlay() {
+  if (sincronizado) return;
+  sincronizado = true;
+  const s = await servicioPlay();
+  if (!s) return;
+  try {
+    const compras = await s.listPurchases();
+    for (const c of compras) {
+      if (Object.values(PRODUCTOS_PLAY).includes(c.itemId)) await verificarPlay(c.purchaseToken, c.itemId).catch(() => {});
+    }
+  } catch { /* se reintenta la próxima vez que abra la app */ }
+}

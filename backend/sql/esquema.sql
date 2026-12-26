@@ -204,3 +204,15 @@ create table if not exists sugerencias (
 -- La Turista de Córdoba (22:15): se agregó como sexto turno (dic-2026)
 alter table sorteos drop constraint if exists sorteos_turno_check;
 alter table sorteos add constraint sorteos_turno_check check (turno in ('previa','primera','matutina','vespertina','nocturna','turista'));
+
+-- Compras del Pro con la facturación de Google Play (app de Play Store, 26/12/2026)
+create table if not exists compras_play (
+  purchase_token text primary key,
+  order_id text,
+  producto text not null,           -- pro_mensual | pro_anual
+  codigo text not null,             -- código Pro que activó o extendió
+  dispositivo text,
+  dias int not null,
+  anulada timestamptz,              -- Google la reembolsó o anuló
+  creada timestamptz not null default now()
+);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { usePro, obtenerPlanes, comprar, activarCodigo, recuperarPro, compraPendiente, confirmarCompra, fechaVence, olvidarCodigo } from '../util/pro.js';
+import { usePro, obtenerPlanes, comprar, activarCodigo, recuperarPro, compraPendiente, confirmarCompra, fechaVence, olvidarCodigo, servicioPlay, preciosPlay, comprarEnPlay } from '../util/pro.js';
 import { formatoPesos } from '../util/fechas.js';
 import { esPlay } from '../util/plataforma.js';
 
@@ -158,11 +158,61 @@ function Planes({ renovar }) {
   );
 }
 
+// Dentro de la app de Play Store: se paga con Google Play
+function PlanesPlay() {
+  const [precios, setPrecios] = useState(undefined);
+  const [ocupado, setOcupado] = useState(null);
+  const [mensaje, setMensaje] = useState(null);
+
+  useEffect(() => {
+    preciosPlay().then(setPrecios).catch(() => setPrecios(null));
+  }, []);
+
+  async function pagar(plan) {
+    setOcupado(plan);
+    setMensaje(null);
+    try {
+      const estado = await comprarEnPlay(plan);
+      if (estado === 'pendiente') setMensaje({ tipo: 'nota', texto: 'Tu pago quedó pendiente. Cuando Google lo apruebe, el Pro se activa solo al abrir la app.' });
+    } catch (e) {
+      if (e?.name !== 'AbortError') setMensaje({ tipo: 'error', texto: e?.message || 'No se pudo completar la compra. Probá de nuevo en un rato.' });
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  if (precios === undefined) return <p className="nota">Cargando precios…</p>;
+  const a = precios?.anual;
+  const m = precios?.mensual;
+  const ahorro = a && m ? Math.round((1 - a.valor / (m.valor * 12)) * 100) : null;
+
+  return (
+    <div className="planes">
+      <button type="button" className="plan destacado" disabled={Boolean(ocupado)} onClick={() => pagar('anual')}>
+        {ahorro > 0 && <span className="plan-etiqueta">Ahorrás {ahorro}%</span>}
+        <span className="plan-nombre">1 año</span>
+        {a && <span className="plan-precio">{a.texto}</span>}
+        <span className="plan-detalle">{ocupado === 'anual' ? 'Abriendo Google Play…' : a ? `Sale ${formatoPesos(Math.round(a.valor / 12))} por mes` : 'Pago único'}</span>
+      </button>
+      <button type="button" className="plan" disabled={Boolean(ocupado)} onClick={() => pagar('mensual')}>
+        <span className="plan-nombre">1 mes</span>
+        {m && <span className="plan-precio">{m.texto}</span>}
+        <span className="plan-detalle">{ocupado === 'mensual' ? 'Abriendo Google Play…' : 'Pago único'}</span>
+      </button>
+      {mensaje && <p className={mensaje.tipo} role="alert">{mensaje.texto}</p>}
+      <p className="tenue pie-lista">Pagás una sola vez con Google Play: no hay débito automático. Si cambiás de celular, con la misma cuenta de Google el Pro vuelve solo.</p>
+    </div>
+  );
+}
+
 export default function Pro() {
   const { pro, datos } = usePro();
   const [confirmando, setConfirmando] = useState(() => Boolean(compraPendiente()));
   const [olvidar, setOlvidar] = useState(false);
-  const play = esPlay(); // en la app de Google Play no se vende: solo se activa un código
+  const play = esPlay();
+  // En la app de Play: si tiene el cobro de Google se vende con Google Play; si no (versión vieja), solo se activa un código
+  const [cobroPlay, setCobroPlay] = useState(null);
+  useEffect(() => { if (play) servicioPlay().then((s) => setCobroPlay(Boolean(s))); }, [play]);
 
   return (
     <section className="pantalla">
@@ -203,7 +253,14 @@ export default function Pro() {
 
       {!pro && <RecuperarPro play={play} />}
 
-      {play && !datos && (
+      {play && cobroPlay && !pro && (
+        <section className="bloque">
+          <h3>{datos ? 'Renovar' : 'Hacete Pro'}</h3>
+          <PlanesPlay />
+        </section>
+      )}
+
+      {play && cobroPlay === false && !datos && (
         <p className="nota">¿Todavía no tenés código? Lo conseguís en nuestra web, quinielaaltoque.app.</p>
       )}
 

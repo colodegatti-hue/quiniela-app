@@ -767,3 +767,41 @@ export async function premiosSinVer(desde, hoy) {
 export async function marcarPremiosResumidos(endpoint, desde, hoy) {
   await db().query('update premios_avisados set resumido = true where endpoint = $1 and fecha >= $2 and fecha < $3', [endpoint, desde, hoy]);
 }
+
+// ---- Compras con Google Play ------------------------------------------
+export async function buscarCompraPlay(token) {
+  const r = await db().query('select * from compras_play where purchase_token = $1', [token]);
+  return r.rows[0] ?? null;
+}
+
+export async function guardarCompraPlay({ token, orderId, producto, codigo, dispositivo, dias }) {
+  await db().query(
+    `insert into compras_play (purchase_token, order_id, producto, codigo, dispositivo, dias)
+     values ($1, $2, $3, $4, $5, $6) on conflict (purchase_token) do nothing`,
+    [token, orderId ?? null, producto, codigo, dispositivo ?? null, dias],
+  );
+}
+
+// Crea el código o le suma días (desde hoy o desde su vencimiento, lo que sea más tarde)
+export async function extenderLicencia(codigo, plan, dias, nota = null) {
+  const r = await db().query(
+    `insert into licencias (codigo, plan, vence, nota) values ($1, $2, now() + make_interval(days => $3), $4)
+     on conflict (codigo) do update set plan = excluded.plan,
+       vence = greatest(licencias.vence, now()) + make_interval(days => $3)
+     returning *`,
+    [codigo, plan, dias, nota],
+  );
+  return filaLicencia(r.rows[0]);
+}
+
+// Google anuló la compra: se marca (una sola vez) y se le descuentan los días al código
+export async function anularCompraPlay(token) {
+  const r = await db().query(
+    'update compras_play set anulada = now() where purchase_token = $1 and anulada is null returning codigo, dias',
+    [token],
+  );
+  const c = r.rows[0];
+  if (!c) return null;
+  await db().query('update licencias set vence = vence - make_interval(days => $2) where codigo = $1', [c.codigo, c.dias]);
+  return c;
+}
