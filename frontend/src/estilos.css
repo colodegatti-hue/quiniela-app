@@ -695,7 +695,17 @@ h3 { font-family: var(--numeros); font-weight: 600; font-size: 1.3rem; margin: 1
   position: fixed; left: 1rem; right: 1rem; top: calc(4rem + env(safe-area-inset-top)); z-index: 30; margin: 0;
   background: var(--superficie); color: var(--tinta); border: 2px solid var(--rojo); border-radius: var(--radio); padding: 0.8rem 1rem;
 }
-.elegir-quinielas { display: block; margin: 0.6rem 0 0; }
+.elegir-quinielas {
+  display: flex; align-items: center; gap: 0.8rem; width: 100%; margin: 0.8rem 0 0; padding: 0.8rem 1rem;
+  background: var(--superficie); border: 2px solid var(--verde); border-radius: var(--radio);
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.elegir-quinielas:hover, .elegir-quinielas:focus-visible { background: var(--verde-claro); }
+.elegir-quinielas .eq-icono { font-size: 1.4rem; }
+.elegir-quinielas .eq-texto { display: grid; gap: 0.1rem; flex: 1; }
+.elegir-quinielas .eq-texto strong { color: var(--verde); font-size: 1.05rem; }
+.elegir-quinielas .eq-texto .tenue { font-size: 0.85rem; }
+.elegir-quinielas .eq-flecha { color: var(--verde); font-size: 1.6rem; line-height: 1; }
 .elegir-quinielas-panel { margin-top: 0.8rem; }
 .compartir-app { margin: 1.4rem 0 0.4rem; text-align: center; }
 .compartir-app .tenue { margin: 0.4rem 0 0; font-size: 0.9rem; }

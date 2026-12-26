@@ -38,8 +38,13 @@ export default function ElegirQuinielas() {
 
   if (!abierto) {
     return (
-      <button type="button" className="enlace elegir-quinielas" onClick={() => setAbierto(true)}>
-        Elegir quinielas ({elegidas.length} de {PRINCIPALES.length + PROVINCIALES.length})
+      <button type="button" className="elegir-quinielas" onClick={() => setAbierto(true)}>
+        <span className="eq-icono" aria-hidden="true">⚙️</span>
+        <span className="eq-texto">
+          <strong>Elegir quinielas</strong>
+          <span className="tenue">Ves {elegidas.length} de {PRINCIPALES.length + PROVINCIALES.length}: sumá o sacá las que quieras</span>
+        </span>
+        <span className="eq-flecha" aria-hidden="true">›</span>
       </button>
     );
   }
