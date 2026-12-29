@@ -560,8 +560,8 @@ h3 { font-family: var(--numeros); font-weight: 600; font-size: 1.3rem; margin: 1
 /* ---- Pro ---- */
 .boton-pro {
   margin-left: auto; align-self: center;
-  color: #fff; text-decoration: none; font-weight: 600; font-size: 0.85rem;
-  border: 1.5px solid rgba(255,255,255,0.7); border-radius: 999px; padding: 0.2rem 0.75rem;
+  color: #ffe27a; text-decoration: none; font-weight: 700; font-size: 0.85rem;
+  border: 1.5px solid #ffe27a; border-radius: 999px; padding: 0.2rem 0.75rem;
 }
 .boton-pro.es-pro { background: var(--marcador); color: #14261e; border-color: var(--marcador); font-family: var(--numeros); font-weight: 700; letter-spacing: 0.08em; }
 .etiqueta-pro {
