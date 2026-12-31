@@ -4,7 +4,7 @@
 // =====================================================================
 export const PAQUETE_PLAY = 'com.coloapps.quinielaaltoque';
 // Poner en true cuando la app esté publicada en Google Play
-export const PLAY_PUBLICADA = false;
+export const PLAY_PUBLICADA = true;
 export const ENLACE_PLAY = `https://play.google.com/store/apps/details?id=${PAQUETE_PLAY}`;
 
 const CLAVE_PLAY = 'quiniela.play';
