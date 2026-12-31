@@ -42,6 +42,32 @@ export async function sorteosDeFecha(fecha) {
   return Object.fromEntries(r.rows.map((x) => [x.turno, x.fuente]));
 }
 
+// Un mismo extracto (los 20 números iguales) no puede estar en dos turnos del mismo día:
+// pasó en días con horario especial (24 y 31/12), cuando una fuente de respaldo cargó la
+// Nocturna adelantada como Matutina. Devuelve true si este extracto se puede guardar.
+// Lo que llega de la Lotería oficial ('lotba') siempre entra, y si el repetido no es oficial se borra.
+async function revisarRepetido(cliente, fecha, turno, quiniela, numeros, fuente) {
+  const r = await cliente.query(
+    `select e.turno, s.fuente from extractos e join sorteos s on s.fecha = e.fecha and s.turno = e.turno
+     where e.fecha = $1 and e.quiniela = $2 and e.turno <> $3 and e.numeros = $4`,
+    [fecha, quiniela, turno, numeros],
+  );
+  if (!r.rowCount) return true;
+  if (fuente === 'lotba') {
+    for (const x of r.rows.filter((y) => y.fuente !== 'lotba')) {
+      await cliente.query('delete from extractos where fecha = $1 and turno = $2 and quiniela = $3', [fecha, x.turno, quiniela]);
+      await cliente.query(
+        'delete from sorteos s where fecha = $1 and turno = $2 and not exists (select 1 from extractos e where e.fecha = s.fecha and e.turno = s.turno)',
+        [fecha, x.turno],
+      );
+    }
+    if (r.rows.some((y) => y.fuente !== 'lotba')) console.warn(`[datos] ${quiniela} ${fecha}: borrado el extracto repetido de respaldo (llegó el oficial de ${turno})`);
+    return true;
+  }
+  console.warn(`[datos] ${quiniela} ${fecha} ${turno}: omitido, es igual al de ${r.rows.map((x) => x.turno).join(', ')}`);
+  return false;
+}
+
 // Guarda (o actualiza) un sorteo con sus extractos.
 // Regla: el respaldo nunca pisa un dato oficial de la Lotería.
 // Devuelve 'nuevo', 'actualizado' u 'omitido'.
@@ -72,7 +98,10 @@ export async function guardarSorteo(sorteo) {
       );
     }
 
+    let guardados = 0;
     for (const e of sorteo.extractos) {
+      if (!(await revisarRepetido(cliente, sorteo.fecha, sorteo.turno, e.quiniela, e.numeros, sorteo.fuente))) continue;
+      guardados++;
       await cliente.query(
         `insert into extractos (fecha, turno, quiniela, numeros, letras)
          values ($1, $2, $3, $4, $5)
@@ -80,6 +109,11 @@ export async function guardarSorteo(sorteo) {
          do update set numeros = excluded.numeros, letras = coalesce(excluded.letras, extractos.letras)`,
         [sorteo.fecha, sorteo.turno, e.quiniela, e.numeros, e.letras],
       );
+    }
+    // Sorteo nuevo en el que todo era repetido: no se crea
+    if (!existe && sorteo.extractos.length && !guardados) {
+      await cliente.query('rollback');
+      return 'omitido';
     }
     await cliente.query('commit');
     return existe ? 'actualizado' : 'nuevo';
@@ -99,6 +133,10 @@ export async function agregarExtracto(fecha, turno, extracto, fuente = 'provinci
   try {
     await cliente.query('begin');
     const previo = await cliente.query('select 1 from sorteos where fecha = $1 and turno = $2 for update', [fecha, turno]);
+    if (!(await revisarRepetido(cliente, fecha, turno, extracto.quiniela, extracto.numeros, fuente))) {
+      await cliente.query('rollback');
+      return 'omitido';
+    }
     if (!previo.rowCount) {
       await cliente.query('insert into sorteos (fecha, turno, numero, fuente) values ($1, $2, null, $3)', [fecha, turno, fuente]);
     }

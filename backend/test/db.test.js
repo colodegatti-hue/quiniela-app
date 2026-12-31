@@ -375,3 +375,17 @@ test('Base real: compras de Google Play (código nuevo, días sumados y reembols
   const l3 = await db.buscarLicencia('424242');
   assert.ok(new Date(l3.vence) - Date.now() < 32 * 864e5);
 });
+
+test('Base real: un extracto repetido en otro turno del mismo día no se guarda (días con horario especial)', opciones, async () => {
+  const nums = Array.from({ length: 20 }, (_, i) => String(1000 + i * 7));
+  // Primero llega la copia de respaldo como "Matutina", después la Nocturna oficial
+  assert.equal(await db.guardarSorteo({ fecha: '2026-12-31', turno: 'matutina', numero: null, fuente: 'quinieleando', extractos: [{ quiniela: 'mendoza', numeros: nums }] }), 'nuevo');
+  assert.equal(await db.guardarSorteo({ fecha: '2026-12-31', turno: 'nocturna', numero: 53357, fuente: 'lotba', extractos: [{ quiniela: 'mendoza', numeros: nums }] }), 'nuevo');
+  let dia = await db.resultadosDeFecha('2026-12-31');
+  assert.deepEqual(dia.turnos.map((t) => t.turno), ['nocturna']);
+  // Al revés: con la oficial ya guardada, la copia de respaldo no entra
+  assert.equal(await db.guardarSorteo({ fecha: '2026-12-31', turno: 'matutina', numero: null, fuente: 'quinieleando', extractos: [{ quiniela: 'mendoza', numeros: nums }] }), 'omitido');
+  assert.equal(await db.agregarExtracto('2026-12-31', 'vespertina', { quiniela: 'mendoza', numeros: nums }, 'provincia'), 'omitido');
+  dia = await db.resultadosDeFecha('2026-12-31');
+  assert.deepEqual(dia.turnos.map((t) => t.turno), ['nocturna']);
+});
