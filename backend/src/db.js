@@ -45,7 +45,7 @@ export async function sorteosDeFecha(fecha) {
 // Un mismo extracto (los 20 números iguales) no puede estar en dos turnos del mismo día:
 // pasó en días con horario especial (24 y 31/12), cuando una fuente de respaldo cargó la
 // Nocturna adelantada como Matutina. Devuelve true si este extracto se puede guardar.
-// Lo que llega de la Lotería oficial ('lotba') siempre entra, y si el repetido no es oficial se borra.
+// Si llega de la Lotería oficial ('lotba') y el repetido es de respaldo, se borra el repetido.
 async function revisarRepetido(cliente, fecha, turno, quiniela, numeros, fuente) {
   const r = await cliente.query(
     `select e.turno, s.fuente from extractos e join sorteos s on s.fecha = e.fecha and s.turno = e.turno
@@ -53,8 +53,14 @@ async function revisarRepetido(cliente, fecha, turno, quiniela, numeros, fuente)
     [fecha, quiniela, turno, numeros],
   );
   if (!r.rowCount) return true;
+  // Dos turnos oficiales iguales: la página de la Lotería repitió el turno anterior de una
+  // provincia que todavía no había publicado el nuevo (pasó 17 veces en 2026). Queda el primero.
+  if (fuente === 'lotba' && r.rows.some((y) => y.fuente === 'lotba')) {
+    console.warn(`[datos] ${quiniela} ${fecha} ${turno}: omitido, la Lotería repitió el de ${r.rows.map((x) => x.turno).join(', ')}`);
+    return false;
+  }
   if (fuente === 'lotba') {
-    for (const x of r.rows.filter((y) => y.fuente !== 'lotba')) {
+    for (const x of r.rows) {
       await cliente.query('delete from extractos where fecha = $1 and turno = $2 and quiniela = $3', [fecha, x.turno, quiniela]);
       await cliente.query(
         'delete from sorteos s where fecha = $1 and turno = $2 and not exists (select 1 from extractos e where e.fecha = s.fecha and e.turno = s.turno)',
