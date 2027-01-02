@@ -672,7 +672,7 @@ export async function guardarAgencia({ codigo, nombre, localidad, contacto, acti
 }
 
 export async function buscarAgencia(codigo) {
-  const r = await db().query('select codigo, nombre, localidad from agencias where codigo = $1', [codigo]);
+  const r = await db().query('select codigo, nombre, localidad, activa from agencias where codigo = $1', [codigo]);
   return r.rows[0] ?? null;
 }
 

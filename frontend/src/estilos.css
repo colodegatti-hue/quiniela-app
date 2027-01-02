@@ -863,3 +863,40 @@ button.turista:active { background: var(--verde-claro); }
 .cg-form label { width: 100%; font-size: 0.85rem; }
 .cg-form input { flex: 1; min-width: 8rem; }
 .cg-nota { margin: 0.4rem 0 0; font-size: 0.78rem; }
+
+/* ---- Modo cartel (televisor de agencia, 16:9) ---- */
+.modo-cartel, .modo-cartel body { background: #0b1a13; overflow: hidden; }
+.cartel {
+  position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 1.4vh;
+  padding: 2.2vh 2.5vw; background: #0b1a13; color: #fff; font-family: var(--texto); cursor: pointer;
+}
+.cartel-arriba { display: flex; justify-content: space-between; align-items: center; }
+.cartel-agencia { margin: 0; font-family: var(--numeros); font-weight: 700; font-size: 5.6vh; color: #ffe27a; line-height: 1; }
+.cartel-fecha { margin: 0.6vh 0 0; font-size: 2.6vh; color: #b9d3c6; }
+.cartel-fecha::first-letter { text-transform: uppercase; }
+.cartel-hora { font-family: var(--numeros); font-weight: 700; font-size: 8vh; line-height: 1; }
+.cartel-cuerpo { display: grid; grid-template-columns: 1.55fr 1fr; gap: 2vw; min-height: 0; }
+.cartel-tabla { width: 100%; border-collapse: separate; border-spacing: 0.5vh; font-family: var(--numeros); }
+.cartel-tabla thead th { font-size: 2.6vh; color: #b9d3c6; font-weight: 600; }
+.cartel-tabla thead small { display: block; font-size: 2vh; color: #7fa493; }
+.cartel-tabla tbody th { text-align: left; font-size: 3.4vh; font-weight: 700; padding-right: 0.8vw; white-space: nowrap; }
+.cartel-tabla td {
+  background: #12261c; border-radius: 1vh; text-align: center; font-weight: 700;
+  font-size: 5.2vh; padding: 0.9vh 0; color: #ff6470; letter-spacing: 0.05em;
+}
+.cartel-tabla td.nuevo { background: #0e5a3c; color: #ffe27a; box-shadow: 0 0 0 0.35vh #ffe27a inset; }
+.cartel-extracto { background: #12261c; border-radius: 2vh; padding: 2vh 1.8vw; display: flex; flex-direction: column; min-height: 0; }
+.cartel-extracto h2 { margin: 0; font-family: var(--numeros); font-size: 3.6vh; color: #b9d3c6; }
+.cartel-cabeza { margin: 1vh 0; font-family: var(--numeros); font-weight: 700; font-size: 11vh; line-height: 1; color: #ffe27a; }
+.cartel-cabeza span { font-size: 3.6vh; color: #fff; font-weight: 600; margin-left: 1vw; }
+.cartel-extracto ol {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8vh 1vw;
+  font-family: var(--numeros); font-weight: 700; font-size: 4.2vh;
+}
+.cartel-extracto li small { font-size: 2vh; color: #7fa493; margin-right: 0.4vw; }
+.cartel-espera { margin: auto; font-size: 3.2vh; color: #b9d3c6; }
+.cartel-abajo { display: flex; align-items: center; gap: 2vw; }
+.cartel-qr { width: 14vh; height: 14vh; background: #fff; border-radius: 1vh; padding: 0.6vh; }
+.cartel-qr svg { width: 100%; height: 100%; display: block; }
+.cartel-invita p { margin: 0; font-size: 3.2vh; }
+.cartel-invita .tenue { font-size: 2vh; color: #7fa493; margin-top: 0.6vh; }
