@@ -26,6 +26,10 @@ before(async () => {
 after(async () => { if (URL_PRUEBA) await db.cerrar(); });
 
 const extractos = Object.entries(MATUTINA_53009).map(([quiniela, numeros]) => ({ quiniela, numeros, letras: 'DJQQ' }));
+// La Vespertina de las pruebas: igual a la Matutina salvo la primera cifra del puesto 20
+// (dos turnos con los 20 números idénticos se toman como copia y no se guardan)
+const variar = (numeros) => numeros.map((n, i) => (i === 19 ? `${(Number(n[0]) + 1) % 10}${n.slice(1)}` : n));
+const vespertina = extractos.map((e) => ({ ...e, numeros: variar(e.numeros) }));
 
 test('Base real: guarda la Matutina oficial y la lee igual', opciones, async () => {
   assert.equal(await db.ultimoNumeroLotba(), null);
@@ -52,12 +56,12 @@ test('Base real: respaldo primero y después la Lotería lo reemplaza', opciones
   const resp = [{ quiniela: 'ciudad', numeros: MATUTINA_53009.cordoba, letras: null }];
   assert.equal(await db.guardarSorteo({ fecha: '2026-10-08', turno: 'vespertina', numero: null, fuente: 'quinieleando', extractos: resp }), 'nuevo');
   assert.equal(await db.ultimoNumeroLotba(), 53009); // el respaldo no tiene número
-  assert.equal(await db.guardarSorteo({ fecha: '2026-10-08', turno: 'vespertina', numero: 53010, fuente: 'lotba', extractos }), 'actualizado');
+  assert.equal(await db.guardarSorteo({ fecha: '2026-10-08', turno: 'vespertina', numero: 53010, fuente: 'lotba', extractos: vespertina }), 'actualizado');
   const res = await db.resultadosDeFecha('2026-10-08');
   assert.deepEqual(res.turnos.map((t) => t.turno), ['matutina', 'vespertina']); // orden del día
   assert.equal(res.turnos[1].numero, 53010);
   assert.equal(res.turnos[1].fuente, 'lotba');
-  assert.deepEqual(res.turnos[1].quinielas.ciudad.numeros, MATUTINA_53009.ciudad);
+  assert.deepEqual(res.turnos[1].quinielas.ciudad.numeros, variar(MATUTINA_53009.ciudad));
   assert.equal(res.turnos[1].quinielas.ciudad.letras, 'DJQQ');
 });
 
@@ -388,4 +392,16 @@ test('Base real: un extracto repetido en otro turno del mismo día no se guarda 
   assert.equal(await db.agregarExtracto('2026-12-31', 'vespertina', { quiniela: 'mendoza', numeros: nums }, 'provincia'), 'omitido');
   dia = await db.resultadosDeFecha('2026-12-31');
   assert.deepEqual(dia.turnos.map((t) => t.turno), ['nocturna']);
+});
+
+test('Base real: la Lotería repite el turno anterior de una provincia: la copia no entra', opciones, async () => {
+  const nums = Array.from({ length: 20 }, (_, i) => String(2000 + i * 11));
+  assert.equal(await db.guardarSorteo({ fecha: '2026-08-03', turno: 'matutina', numero: 52001, fuente: 'lotba', extractos: [{ quiniela: 'sanjuan', numeros: nums }] }), 'nuevo');
+  // La Vespertina oficial trae Ciudad nueva y San Juan repetido: entra el sorteo, sin San Juan
+  const ciudad = Array.from({ length: 20 }, (_, i) => String(3000 + i * 13));
+  assert.equal(await db.guardarSorteo({ fecha: '2026-08-03', turno: 'vespertina', numero: 52003, fuente: 'lotba', extractos: [{ quiniela: 'sanjuan', numeros: nums }, { quiniela: 'ciudad', numeros: ciudad }] }), 'nuevo');
+  const dia = await db.resultadosDeFecha('2026-08-03');
+  const vesp = dia.turnos.find((t) => t.turno === 'vespertina');
+  assert.ok(vesp.quinielas.ciudad);
+  assert.equal(vesp.quinielas.sanjuan, undefined);
 });
