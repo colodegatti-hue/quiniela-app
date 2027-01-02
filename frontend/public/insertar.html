@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadro de la quiniela de hoy para tu web · Quiniela al Toque</title>
+<meta name="description" content="Poné gratis en la web de tu agencia un cuadro con las cabezas de la quiniela de hoy, que se actualiza solo.">
+<link rel="icon" href="/favicon.svg">
+<style>
+  body { margin:0; background:#eef2ef; color:#13231b; font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:26px; margin:0 0 6px; color:#0e5a3c; }
+  .tarjeta { background:#fff; border-radius:14px; padding:16px; margin:16px 0; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .grupo { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 4px; }
+  label.chip { border:1.5px solid #cfdcd5; border-radius:999px; padding:5px 12px; cursor:pointer; user-select:none; }
+  label.chip input { margin-right:4px; }
+  input[type=text] { font:inherit; padding:8px 10px; border:1px solid #cfdcd5; border-radius:8px; width:220px; }
+  textarea { width:100%; height:120px; font:13px/1.4 ui-monospace, Menlo, Consolas, monospace; border:1px solid #cfdcd5; border-radius:8px; padding:10px; box-sizing:border-box; }
+  button { font:inherit; font-weight:700; background:#0e5a3c; color:#fff; border:0; border-radius:999px; padding:10px 20px; cursor:pointer; }
+  .tenue { color:#5d7368; font-size:14px; }
+  iframe { border:0; width:100%; max-width:480px; display:block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>La quiniela de hoy en tu web</h1>
+  <p>Un cuadro con las cabezas de cada sorteo que se actualiza solo. Es gratis: copiá el código y pegalo en la web o el blog de tu agencia.</p>
+
+  <div class="tarjeta">
+    <b>1. Elegí las quinielas</b> <span class="tenue">(hasta 6)</span>
+    <div class="grupo" id="quinielas"></div>
+    <p><b>2. Estilo</b></p>
+    <div class="grupo">
+      <label class="chip"><input type="radio" name="tema" value="" checked>Claro</label>
+      <label class="chip"><input type="radio" name="tema" value="oscuro">Oscuro</label>
+    </div>
+    <p><b>3. Código de tu agencia</b> <span class="tenue">(opcional, si te lo dimos)</span><br>
+      <input type="text" id="ag" placeholder="ej.: la-suerte" maxlength="30"></p>
+  </div>
+
+  <div class="tarjeta">
+    <b>Así se ve</b>
+    <div id="vista" style="margin-top:10px"></div>
+  </div>
+
+  <div class="tarjeta">
+    <b>4. Copiá este código y pegalo en tu web</b>
+    <textarea id="codigo" readonly></textarea>
+    <p><button type="button" id="copiar">Copiar código</button> <span id="ok" class="tenue"></span></p>
+    <p class="tenue">En WordPress: agregá un bloque "HTML personalizado" y pegá el código. En Wix o Blogger: "Insertar código" o "HTML".</p>
+  </div>
+
+  <p class="tenue">Quiniela al Toque es una app informativa e independiente: no es oficial ni vende jugadas. <a href="/">Abrir la app</a></p>
+</main>
+<script>
+  (function () {
+    var APP = 'https://quinielaaltoque.app';
+    var LISTA = [['ciudad','Ciudad'],['provincia','Provincia'],['santafe','Santa Fe'],['cordoba','Córdoba'],['entrerios','Entre Ríos'],['mendoza','Mendoza'],
+      ['montevideo','Montevideo'],['corrientes','Corrientes'],['chaco','Chaco'],['santiago','Santiago'],['neuquen','Neuquén'],['sanluis','San Luis'],
+      ['salta','Salta'],['jujuy','Jujuy'],['tucuman','Tucumán'],['chubut','Chubut'],['formosa','Formosa'],['misiones','Misiones'],['catamarca','Catamarca'],
+      ['sanjuan','San Juan'],['larioja','La Rioja'],['rionegro','Río Negro']];
+    var INICIO = ['ciudad','provincia','santafe','cordoba'];
+    var caja = document.getElementById('quinielas');
+    caja.innerHTML = LISTA.map(function (x) {
+      return '<label class="chip"><input type="checkbox" value="' + x[0] + '"' + (INICIO.indexOf(x[0]) >= 0 ? ' checked' : '') + '>' + x[1] + '</label>';
+    }).join('');
+    // La agencia puede venir en el enlace: /insertar.html?ag=CODIGO
+    var agInicial = new URLSearchParams(location.search).get('ag');
+    if (agInicial) document.getElementById('ag').value = agInicial;
+
+    var ultimaUrl = '';
+    function armar() {
+      var marcadas = Array.prototype.slice.call(caja.querySelectorAll('input:checked')).map(function (i) { return i.value; });
+      if (!marcadas.length) marcadas = ['ciudad'];
+      var tema = document.querySelector('input[name=tema]:checked').value;
+      var ag = document.getElementById('ag').value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
+      var url = APP + '/cuadro.html?q=' + marcadas.join(',') + (ag ? '&ag=' + ag : '') + (tema ? '&tema=' + tema : '');
+      var alto = 96 + marcadas.length * 35;
+      var iframe = '<iframe src="' + url + '" title="Quiniela de hoy" width="100%" height="' + alto + '" style="border:0;max-width:480px" loading="lazy"></iframe>';
+      var enlace = '<p style="font-size:13px;margin:4px 0"><a href="' + APP + '/' + (ag ? '?ag=' + ag : '') + '">Resultados de la quiniela de hoy</a> por Quiniela al Toque</p>';
+      document.getElementById('codigo').value = iframe + '\n' + enlace;
+      if (url !== ultimaUrl) { document.getElementById('vista').innerHTML = iframe + enlace; ultimaUrl = url; }
+    }
+    document.addEventListener('change', function (e) {
+      if (e.target.type === 'checkbox' && caja.querySelectorAll('input:checked').length > 6) e.target.checked = false;
+      armar();
+    });
+    document.getElementById('ag').addEventListener('input', armar);
+    document.getElementById('copiar').addEventListener('click', function () {
+      var t = document.getElementById('codigo');
+      t.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(function () { document.execCommand('copy'); })
+        .finally(function () { document.getElementById('ok').textContent = '¡Copiado!'; });
+    });
+    armar();
+  })();
+</script>
+</body>
+</html>
