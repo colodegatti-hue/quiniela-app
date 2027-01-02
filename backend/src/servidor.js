@@ -11,10 +11,11 @@
 // =====================================================================
 import { buscarCabezasVivi } from './fuentes/vivitusuerte.js';
 import express from 'express';
+import QRCode from 'qrcode';
 import {
   conectar, resultadosDeFecha, demorasRecientes, ultimoNumeroLotba, buscarNumero, guardarSorteo, estadisticas, resumenNumeros,
   guardarSuscripcion, actualizarSuscripcion, borrarSuscripcion, marcarPremiosVistos, crearArrepentimiento, guardarSugerencia, listarArrepentimientos,
-  registrarUso, esProDispositivo, alertaNueva, pozosDeFecha,
+  registrarUso, esProDispositivo, alertaNueva, pozosDeFecha, buscarAgencia,
 } from './db.js';
 import { crearVigilancia } from './vigilancia.js';
 import { montarAdmin } from './admin.js';
@@ -252,6 +253,29 @@ app.get('/api/pozos', async (req, res) => {
 });
 
 // Resultados de un día. Sin fecha = hoy. Formato de fecha: AAAA-MM-DD
+// Modo cartel para el televisor de una agencia: nombre de la agencia y el QR para bajar la app
+// (el QR lleva a /ir.html?ag=CODIGO, así se cuenta quién llega desde cada agencia)
+app.get('/api/cartel', (req, res) => cartel(req, res, null));
+app.get('/api/cartel/:codigo', (req, res) => cartel(req, res, String(req.params.codigo).toLowerCase()));
+async function cartel(req, res, codigo) {
+  try {
+    let agencia = null;
+    if (codigo) {
+      if (!/^[a-z0-9-]{2,30}$/.test(codigo)) return res.status(404).json({ error: 'No existe esa agencia' });
+      agencia = await buscarAgencia(codigo);
+      if (!agencia || agencia.activa === false) return res.status(404).json({ error: 'No existe esa agencia' });
+    }
+    const url = process.env.APP_URL || 'https://quinielaaltoque.app';
+    const enlace = `${url}/ir.html${agencia ? `?ag=${agencia.codigo}` : ''}`;
+    const qr = await QRCode.toString(enlace, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0e5a3c', light: '#ffffff' } });
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.json({ agencia: agencia ? { codigo: agencia.codigo, nombre: agencia.nombre, localidad: agencia.localidad } : null, enlace, qr });
+  } catch (e) {
+    console.error('[cartel]', e.message);
+    res.status(500).json({ error: 'No se pudo armar el cartel' });
+  }
+}
+
 app.get('/api/resultados', async (req, res) => {
   const fecha = req.query.fecha || horaArgentina().fecha;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
