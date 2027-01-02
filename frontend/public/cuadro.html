@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quiniela de hoy · Quiniela al Toque</title>
+<style>
+  :root { --fondo:#ffffff; --texto:#13231b; --tenue:#5d7368; --linea:#dfe8e3; --verde:#0e5a3c; --rojo:#c21d2e; --resalte:#fff6cc; }
+  .oscuro { --fondo:#12201a; --texto:#eef4f0; --tenue:#9db5a8; --linea:#24382e; --verde:#4fb487; --rojo:#ff6470; --resalte:#1d3a2b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .caja { border:1px solid var(--linea); border-radius:12px; overflow:hidden; }
+  .arriba { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:10px 12px; background:var(--verde); color:#fff; }
+  .arriba b { font-size:16px; }
+  .arriba span { font-size:12px; opacity:.9; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { padding:7px 4px; text-align:center; border-bottom:1px solid var(--linea); }
+  thead th { font-size:11px; color:var(--tenue); font-weight:600; }
+  tbody th { text-align:left; padding-left:12px; font-size:13px; white-space:nowrap; }
+  td { font-weight:700; font-size:15px; color:var(--rojo); letter-spacing:.02em; }
+  td.vacio { color:var(--tenue); font-weight:400; }
+  td.ultimo { background:var(--resalte); }
+  .abajo { display:flex; justify-content:space-between; gap:8px; padding:8px 12px; font-size:12px; color:var(--tenue); }
+  .abajo a { color:var(--verde); font-weight:700; text-decoration:none; }
+  .aviso { padding:16px 12px; color:var(--tenue); }
+  @media (max-width: 360px) { td { font-size:13px; } tbody th { font-size:12px; padding-left:8px; } }
+</style>
+</head>
+<body>
+<div class="caja">
+  <div class="arriba"><b>Quiniela de hoy</b><span id="fecha"></span></div>
+  <div id="tabla"><p class="aviso">Cargando resultados…</p></div>
+  <div class="abajo"><span>Informativo. Jugá con responsabilidad · +18</span><a id="ir" target="_blank" rel="noopener">Ver los 20 números →</a></div>
+</div>
+<script>
+  // Cuadro de cabezas para insertar en la web o el Facebook de una agencia.
+  // Parámetros: q=ciudad,provincia,... (hasta 6) · ag=CODIGO (cuenta las visitas de la agencia) · tema=oscuro
+  (function () {
+    var API = 'https://api.quinielaaltoque.app';
+    var APP = 'https://quinielaaltoque.app';
+    var NOMBRES = { ciudad:'Ciudad', provincia:'Provincia', santafe:'Santa Fe', cordoba:'Córdoba', entrerios:'Entre Ríos', mendoza:'Mendoza',
+      montevideo:'Montevideo', corrientes:'Corrientes', chaco:'Chaco', santiago:'Santiago', neuquen:'Neuquén', salta:'Salta', jujuy:'Jujuy',
+      tucuman:'Tucumán', chubut:'Chubut', formosa:'Formosa', misiones:'Misiones', catamarca:'Catamarca', sanjuan:'San Juan', larioja:'La Rioja',
+      rionegro:'Río Negro', sanluis:'San Luis' };
+    var TURNOS = [['previa','Previa'],['primera','Primera'],['matutina','Matut.'],['vespertina','Vesp.'],['nocturna','Noct.']];
+    var p = new URLSearchParams(location.search);
+    var q = (p.get('q') || 'ciudad,provincia,santafe,cordoba').split(',').filter(function (x) { return NOMBRES[x]; }).slice(0, 6);
+    if (!q.length) q = ['ciudad','provincia','santafe','cordoba'];
+    var ag = String(p.get('ag') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
+    if (p.get('tema') === 'oscuro') document.documentElement.className = 'oscuro';
+    document.getElementById('ir').href = APP + '/' + (ag ? '?ag=' + ag : '?ag=cuadro');
+
+    function hoyAR(menos) {
+      var d = new Date(Date.now() - (menos || 0) * 864e5);
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(d);
+    }
+    function fechaLinda(f) {
+      return new Intl.DateTimeFormat('es-AR', { weekday:'short', day:'numeric', month:'numeric', timeZone:'UTC' }).format(new Date(f + 'T12:00:00Z'));
+    }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+
+    function dibujar(dia) {
+      var hay = {};
+      (dia.turnos || []).forEach(function (t) { hay[t.turno] = t.quinielas || {}; });
+      var ultimo = null;
+      TURNOS.forEach(function (t) { if (hay[t[0]] && q.some(function (x) { return hay[t[0]][x]; })) ultimo = t[0]; });
+      var h = '<table><thead><tr><th></th>' + TURNOS.map(function (t) { return '<th>' + t[1] + '</th>'; }).join('') + '</tr></thead><tbody>';
+      q.forEach(function (x) {
+        h += '<tr><th>' + esc(NOMBRES[x]) + '</th>' + TURNOS.map(function (t) {
+          var n = hay[t[0]] && hay[t[0]][x] && hay[t[0]][x].numeros && hay[t[0]][x].numeros[0];
+          return n ? '<td' + (t[0] === ultimo ? ' class="ultimo"' : '') + '>' + esc(n) + '</td>' : '<td class="vacio">–</td>';
+        }).join('') + '</tr>';
+      });
+      document.getElementById('tabla').innerHTML = h + '</tbody></table>';
+      document.getElementById('fecha').textContent = fechaLinda(dia.fecha);
+    }
+
+    // Hoy; si todavía no hubo sorteos (o es domingo), el último día con resultados
+    function cargar(menos) {
+      var f = hoyAR(menos);
+      return fetch(API + '/api/resultados?fecha=' + f).then(function (r) { return r.json(); }).then(function (d) {
+        d.fecha = d.fecha || f;
+        if ((!d.turnos || !d.turnos.length) && menos < 4) return cargar(menos + 1);
+        dibujar(d);
+      });
+    }
+    function actualizar() {
+      cargar(0).catch(function () {
+        if (!document.querySelector('table')) document.getElementById('tabla').innerHTML = '<p class="aviso">No pudimos cargar los resultados. Probá en un rato.</p>';
+      });
+    }
+    actualizar();
+    setInterval(actualizar, 120000);
+  })();
+</script>
+</body>
+</html>
